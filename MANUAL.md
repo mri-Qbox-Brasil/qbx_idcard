@@ -14,6 +14,19 @@ Use o item (`id_card`, `driver_license`, `weaponlicense` ou `lawyerpass`) para s
 
 A foto é tirada na emissão do primeiro documento e reaproveitada nos próximos. Documentos emitidos na versão antiga continuam valendo.
 
+## Modelo e logo (painel)
+
+Na aba **Documentos** do mri_Qadmin (quem pode usar o `/issueid`) dá para escolher, com prévia da frente e do verso:
+
+| Opção | O que faz |
+|---|---|
+| Modelo | **Original**, **Brasil** (identidade, CNH, porte de arma e identidade de advogado) ou **Portugal** (cartão de cidadão, carta de condução, licença de arma e cédula profissional) |
+| Logo | Link de uma imagem. Vazio usa a logo da cidade (`setr mri:logo`); sem nenhuma, sai o selo do estado |
+| Fundo da logo | Cor do documento, branco ou sem fundo (modelos Brasil e Portugal) |
+| Estado e país | Os nomes impressos. Vazio usa o padrão do modelo |
+
+Vale para todos os documentos, inclusive os já emitidos, na próxima vez que forem usados. Fica salvo no servidor e não se perde ao atualizar o recurso. Sem o mri_Qadmin, a logo continua vindo da `mri:logo`.
+
 ## Dependências
 
 `qbx_core`, `ox_lib` (3.27.0 ou mais novo), `oxmysql` e `ox_inventory`. As tabelas são criadas sozinhas na primeira vez que o recurso sobe. O `MugShotBase64` não é mais usado aqui.
@@ -25,7 +38,7 @@ Tudo fica em `configs/server.lua`:
 | Campo | Descrição |
 |---|---|
 | `photos` | Refazer a foto a cada emissão e limpeza das fotos sem uso |
-| `issuer` | Estado, país e emblema impressos no documento |
+| `issuer` | Estado e país padrão (o painel ganha deles) |
 | `cards.<item>` | Título, órgão, validade em anos, categoria e texto do verso de cada documento |
 
 ## Comandos de administração

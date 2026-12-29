@@ -1,0 +1,36 @@
+{
+  "plugin": {
+    "label": "Documentos",
+    "description": "Modelo, logo e estado da identidade, da carteira de motorista e dos outros documentos"
+  },
+  "ui": {
+    "title": "Documentos",
+    "model": "Modelo",
+    "model_note": "Vale para todos os documentos, inclusive os que os jogadores já têm. Aparece na próxima vez que alguém usar o documento.",
+    "model_original": "Original",
+    "model_brazil": "Brasil",
+    "model_portugal": "Portugal",
+    "logo": "Logo",
+    "logo_url": "Link da imagem",
+    "logo_hint": "Vazio usa a logo da cidade. PNG com fundo transparente fica melhor.",
+    "logo_city": "Usando a logo da cidade",
+    "logo_none": "A cidade não tem logo definida: sai o selo do estado",
+    "logo_custom": "Usando este link",
+    "logo_failed": "Não consegui abrir essa imagem. No documento sai o selo do estado.",
+    "logo_background": "Fundo da logo",
+    "background_color": "Cor do documento",
+    "background_white": "Branco",
+    "background_none": "Sem fundo",
+    "place": "Emissão",
+    "state": "Estado",
+    "country": "País",
+    "reset": "Voltar ao padrão",
+    "preview": "Prévia",
+    "front": "Frente",
+    "back": "Verso",
+    "saved": "Salvo",
+    "error_no_permission": "Você não tem permissão para mudar isso.",
+    "error_bad_logo": "O link precisa começar com https://",
+    "error_timeout": "O servidor não respondeu. Tente de novo."
+  }
+}

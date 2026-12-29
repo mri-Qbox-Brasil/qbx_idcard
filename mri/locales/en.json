@@ -1,0 +1,36 @@
+{
+  "plugin": {
+    "label": "Documents",
+    "description": "Model, logo and state of the ID card, driver license and the other documents"
+  },
+  "ui": {
+    "title": "Documents",
+    "model": "Model",
+    "model_note": "Applies to every document, including the ones players already have. It shows the next time someone uses one.",
+    "model_original": "Original",
+    "model_brazil": "Brazil",
+    "model_portugal": "Portugal",
+    "logo": "Logo",
+    "logo_url": "Image link",
+    "logo_hint": "Empty uses the city logo. A PNG with a transparent background looks best.",
+    "logo_city": "Using the city logo",
+    "logo_none": "The city has no logo set: the state seal is printed",
+    "logo_custom": "Using this link",
+    "logo_failed": "Could not open this image. The card prints the state seal.",
+    "logo_background": "Logo background",
+    "background_color": "Document color",
+    "background_white": "White",
+    "background_none": "None",
+    "place": "Issued by",
+    "state": "State",
+    "country": "Country",
+    "reset": "Back to default",
+    "preview": "Preview",
+    "front": "Front",
+    "back": "Back",
+    "saved": "Saved",
+    "error_no_permission": "You are not allowed to change this.",
+    "error_bad_logo": "The link must start with https://",
+    "error_timeout": "The server did not answer. Try again."
+  }
+}

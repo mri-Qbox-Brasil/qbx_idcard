@@ -16,7 +16,7 @@ return {
     },
 
     issuer = {
-        state = 'SAN ANDREAS',
+        state = 'San Andreas',
         country = 'USA',
         emblem = 'images/duck.png',
     },

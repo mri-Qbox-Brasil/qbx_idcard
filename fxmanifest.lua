@@ -6,7 +6,7 @@ lua54 'yes'
 name 'qbx_idcard'
 description 'Physical ID cards and licenses shown in hand'
 repository 'https://github.com/Qbox-project/qbx_idcard'
-version '2.0.0'
+version '2.1.0'
 
 ui_page 'web/index.html'
 nui_callback_strict_mode 'true'
@@ -19,12 +19,14 @@ shared_scripts {
 
 client_scripts {
     'client/main.lua',
+    'mri/client.lua',
 }
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
     'server/init.lua',
     'server/main.lua',
+    'mri/server.lua',
 }
 
 files {
@@ -41,6 +43,9 @@ files {
     'web/fonts/*',
     'web/images/*.png',
     'stream/qbx_idcard.ytyp',
+    'mri/card/*',
+    'mri/locales/*.json',
+    'mri/html/**/*',
 }
 
 data_file 'DLC_ITYP_REQUEST' 'stream/qbx_idcard.ytyp'
