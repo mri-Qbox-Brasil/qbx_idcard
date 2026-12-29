@@ -839,10 +839,13 @@
     const line = 'rgba(70,105,135,.42)';
     hatch(ctx, null, 'rgba(110,145,170,.22)', 12, 7, 2.4, 0.8);
     const castle = (x, y, size, color) => {
+      const at = (dx, dy) => [x + dx * size, y + dy * size];
       ctx.fillStyle = color;
-      for (const [dx, dy, w, h] of [[-0.5, -0.5, 0.2, 0.26], [-0.1, -0.5, 0.2, 0.26], [0.3, -0.5, 0.2, 0.26], [-0.5, -0.24, 1, 0.16], [-0.36, -0.08, 0.24, 0.58], [0.12, -0.08, 0.24, 0.58], [-0.36, -0.08, 0.72, 0.2]]) ctx.fillRect(x + dx * size, y + dy * size, w * size, h * size);
+      ctx.beginPath();
+      for (const point of [[-0.5, 0.5], [-0.42, -0.08], [-0.5, -0.08], [-0.5, -0.3], [-0.3, -0.3], [-0.3, -0.2], [-0.2, -0.2], [-0.2, -0.55], [-0.08, -0.55], [-0.08, -0.45], [0.08, -0.45], [0.08, -0.55], [0.2, -0.55], [0.2, -0.2], [0.3, -0.2], [0.3, -0.3], [0.5, -0.3], [0.5, -0.08], [0.42, -0.08], [0.5, 0.5], [0.13, 0.5], [0.13, 0.22], [0, 0.1], [-0.13, 0.22], [-0.13, 0.5]]) ctx.lineTo(...at(...point));
+      ctx.fill();
     };
-    for (let row = 0; row < 24; row++) for (let i = 0; i < 40; i++) castle(i * 27 + (row % 2) * 13, 12 + row * 28 + Math.sin(i / 5) * 16, 13, 'rgba(80,120,150,.26)');
+    for (let row = 0; row < 24; row++) for (let i = 0; i < 40; i++) castle(i * 30 + (row % 2) * 15, 12 + row * 28 + Math.sin(i / 5) * 16, 16, 'rgba(80,120,150,.26)');
     const cx = 206;
     const cy = 326;
     ctx.fillStyle = 'rgba(237,242,245,.72)';
@@ -913,7 +916,7 @@
     item('Nome', upper(fullName(card)), 72, 366, 672, 28);
     item('Residência', upper(card.state), 72, 456, 672);
     signature(front, card, 72, 548, 420, 46);
-    portrait(front, photo, { left: 772, top: 44, width: 214, height: 286 }, 'glow');
+    portrait(front, photo, { left: 772, top: 44, width: 214, height: 286 }, 'glow gray');
     const foil = place(el('div', 'm-hologram'), { left: 780, top: 366, width: 196, height: 246 });
     foil.appendChild(place(stateSeal(card, 'm-foilmark'), { left: 23, top: 48, width: 150, height: 150 }));
     front.appendChild(foil);
@@ -944,57 +947,90 @@
     write(back, 'O DIRETOR NACIONAL', 620, 474, 17, { fontFamily: SANS, fontWeight: 600, textAlign: 'right' }, 254);
   };
 
-  /* portuguese lawyer card: white and burgundy, contactless with a validation code */
-  const WINE = '#7a1730';
+  /* portuguese lawyer card (2023): white side with the data, red silk side with the symbol */
+  const CEDULA_LEGAL = 'Esta cédula é pessoal e intransmissível e só poderá ser utilizada pelo seu titular, que, sendo membro da Ordem dos Advogados, está habilitado a praticar atos próprios da profissão de advogado, podendo solicitar em qualquer tribunal ou repartição pública o exame de processos, livros ou documentos, bem como requerer a passagem de certidões, sem necessidade de exibir procuração, tendo, no exercício da sua profissão, direito de ingresso em secretarias judiciais e preferência no atendimento.';
 
-  const cedulaPaper = (ctx) => {
-    ctx.fillStyle = '#fdfbfa';
-    ctx.fillRect(0, 0, W, H);
-    hatch(ctx, null, 'rgba(122,23,48,.09)', 0, 6, 2.4, 0.8);
-    rosette(ctx, 800, 420, 280, 'rgba(122,23,48,.14)', 10);
+  const silk = (ctx, x, width) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, 0, width, H);
+    ctx.clip();
+    ctx.fillStyle = '#e42313';
+    ctx.fillRect(x, 0, width, H);
+    const fold = (color, blur, size, points) => {
+      ctx.filter = `blur(${blur}px)`;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = size;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(...points[0]);
+      ctx.bezierCurveTo(...points[1], ...points[2], ...points[3]);
+      ctx.stroke();
+    };
+    fold('rgba(110,4,8,.75)', 34, 70, [[-80, 40], [300, -30], [700, -20], [1100, 60]]);
+    fold('rgba(90,2,10,.85)', 26, 70, [[250, 60], [600, 110], [760, 330], [1100, 380]]);
+    fold('rgba(90,2,10,.9)', 30, 84, [[-60, 560], [250, 520], [330, 290], [560, 330]]);
+    fold('rgba(100,2,10,.8)', 30, 90, [[540, 340], [720, 400], [780, 560], [1100, 620]]);
+    fold('#f0287e', 22, 62, [[-60, 470], [190, 460], [270, 240], [520, 235]]);
+    fold('rgba(240,40,126,.7)', 20, 30, [[500, 236], [640, 250], [700, 370], [820, 430]]);
+    ctx.restore();
   };
 
-  const wine = (face, label, value, x, y, width, size = 27) => {
-    write(face, label, x, y, 16, { fontFamily: DIN, color: WINE }, width);
-    write(face, value || '-', x, y + 19, size, { fontFamily: DIN, fontWeight: 600, color: '#1b1518' }, width);
+  const cedulaFront = (card, photo, rand) => {
+    paper(front, (ctx) => {
+      ctx.fillStyle = '#fffefb';
+      ctx.fillRect(0, 0, W, H);
+      const strip = ctx.createLinearGradient(0, 0, 0, H);
+      [[0, '#7c0a10'], [0.28, '#e42313'], [0.45, '#e42313'], [0.68, '#f0287e'], [0.84, '#8c0a18'], [1, '#6d060e']].forEach(([at, color]) => strip.addColorStop(at, color));
+      ctx.fillStyle = strip;
+      ctx.fillRect(930, 0, W - 930, H);
+    });
+    front.appendChild(place(stateSeal(card, 'm-watermark'), { left: 200, top: -40, width: 726, height: 726 }));
+    const ink = { fontFamily: SANS, color: '#0d0d0d' };
+    const bold = { ...ink, fontWeight: 700 };
+    const dashes = (date) => String(date || '-').replace(/\//g, '-');
+    write(front, fullName(card), 32, 44, 38, bold, 560);
+    write(front, 'CÉDULA', 32, 124, 21, ink);
+    write(front, card.number, 152, 119, 27, bold, 400);
+
+    const foil = place(el('div', 'm-stamp'), { left: 24, top: 206, width: 174, height: 258 });
+    foil.appendChild(el('span', '', 'DOS ORDEM DOS ADVOGADOS ORDEM\n'.repeat(17)));
+    foil.appendChild(place(stateSeal(card, 'm-pink'), { left: 12, top: 54, width: 150, height: 150 }));
+    front.appendChild(foil);
+
+    [['DATA DE INSCRIÇÃO', dashes(card.issued), 214], ['DATA VALIDADE', dashes(card.expires).replace(/^\d\d-(?=\d\d-)/, ''), 214], ['NIC', card.dd, 58], ['NASC.', dashes(card.birthdate), 76]].forEach(([label, value, gap], i) => {
+      write(front, label, 226, 214 + i * 36, 20, ink);
+      write(front, value, 226 + (i === 1 ? 168 : gap), 214 + i * 36, 20, bold, 170);
+    });
+    write(front, 'O BASTONÁRIO', 226, 376, 20, { ...bold, textAlign: 'center' }, 350);
+    scribble(front, rand, 336, 402, 130);
+    write(front, card.agency, 226, 446, 18, { ...bold, textAlign: 'center' }, 350);
+    const legal = write(front, CEDULA_LEGAL, 28, 484, 14.6, { fontFamily: "'Times New Roman', serif", color: '#111', whiteSpace: 'normal', lineHeight: 1.24, textAlign: 'justify' });
+    legal.style.width = '556px';
+
+    portrait(front, photo, { left: 634, top: 28, width: 232, height: 292 }, 'plain');
+    signature(front, card, 610, 342, 280, 40);
+    write(front, 'ASSINATURA', 610, 404, 21, { ...bold, textAlign: 'center' }, 280);
+    const code = place(qr(rand, 25), { left: 674, top: 452 });
+    Object.assign(code.style, { width: '152px', height: '152px' });
+    front.appendChild(code);
+    write(front, upper(card.title), 1002, 24, 30, { fontFamily: SERIF, color: '#fff', letterSpacing: '1px', transform: 'rotate(-90deg)', transformOrigin: '0 0', left: '957px', top: '622px', textAlign: 'center' }, 598);
   };
 
-  const cedulaFront = (card, photo) => {
-    paper(front, cedulaPaper);
-    front.appendChild(place(el('div', 'm-wine'), { left: 0, top: 0, width: W, height: 148 }));
-    logo(front, card, 34, 22, 104);
-    write(front, upper(card.agency), 166, 26, 42, { fontFamily: SERIF, color: '#fff', letterSpacing: '2px' }, 700);
-    write(front, card.title, 166, 86, 28, { fontFamily: DIN, color: '#f1d9df' }, 700);
-    const waves = place(svgEl('svg', { viewBox: '0 0 40 40', width: 62, height: 62 }), { left: 926, top: 42 });
-    for (const r of [8, 16, 24, 32]) waves.appendChild(svgEl('path', { d: `M${r * 0.75 + 4} ${20 - r * 0.6}A${r} ${r} 0 0 1 ${r * 0.75 + 4} ${20 + r * 0.6}`, fill: 'none', stroke: '#fff', 'stroke-width': 2.4, 'stroke-linecap': 'round' }));
-    front.appendChild(waves);
-    portrait(front, photo, { left: 48, top: 184, width: 260, height: 344 }, 'wine');
-    wine(front, 'Nome', fullName(card), 352, 184, 632, 34);
-    wine(front, card.numberLabel, card.number, 352, 268, 300, 34);
-    wine(front, 'Categoria', card.subtitle, 680, 268, 304, 30);
-    wine(front, 'Conselho Regional', card.state, 352, 352, 300);
-    wine(front, 'Nacionalidade', card.nationality, 680, 352, 304);
-    wine(front, 'Data de inscrição', card.issued, 352, 430, 300);
-    wine(front, 'Válida até', card.expires, 680, 430, 304);
-    signature(front, card, 352, 514, 400, 48);
-    write(front, 'Assinatura do titular', 352, 584, 16, { fontFamily: DIN, color: WINE });
-  };
-
-  const cedulaBack = (card, photo, rand) => {
-    paper(back, cedulaPaper);
-    const code = place(qr(rand), { left: 56, top: 60 });
-    Object.assign(code.style, { width: '280px', height: '280px', border: '8px solid #fff' });
-    back.appendChild(code);
-    write(back, 'Validação da cédula', 56, 350, 18, { fontFamily: DIN, color: WINE, textAlign: 'center' }, 280);
-    wine(back, 'Data de nascimento', card.birthdate, 392, 60, 280);
-    wine(back, 'Documento de identificação', card.dd, 692, 60, 290);
-    const legal = write(back, card.legal || '', 392, 150, 22, { fontFamily: DIN, color: '#3a2b30', whiteSpace: 'normal', lineHeight: 1.4 });
-    legal.style.width = '580px';
-    scribble(back, rand, 392, 300, 230);
-    write(back, 'O Bastonário', 392, 376, 18, { fontFamily: DIN, color: WINE });
-    back.appendChild(place(el('div', 'm-wine'), { left: 0, top: 500, width: W, height: 146 }));
-    logo(back, card, 34, 522, 100);
-    write(back, upper(card.agency), 160, 548, 34, { fontFamily: SERIF, color: '#fff', letterSpacing: '2px' }, 800);
+  const cedulaBack = (card) => {
+    paper(back, (ctx) => silk(ctx, 0, W));
+    const waves = place(svgEl('svg', { viewBox: '0 0 60 100', width: 84, height: 140 }), { left: 62, top: 253 });
+    [[14, 12], [28, 22], [42, 33]].forEach(([x, r]) => waves.appendChild(svgEl('path', { d: `M${x - 6} ${50 - r}A${r * 1.35} ${r * 1.35} 0 0 1 ${x - 6} ${50 + r}`, fill: 'none', stroke: 'rgba(110,4,30,.8)', 'stroke-width': 5, 'stroke-linecap': 'round' })));
+    back.appendChild(waves);
+    logo(back, card, 372, 222, 202);
+    const words = { fontFamily: SERIF, color: '#fff', lineHeight: 1 };
+    write(back, 'ORDEM', 602, 272, 54, words);
+    write(back, 'DOS', 818, 294, 30, words);
+    write(back, 'ADVOGADOS', 602, 328, 54, words, 380);
+    const marks = place(el('div', 'm-marks'), { left: 838, top: 548, width: 132, height: 62 });
+    back.appendChild(marks);
+    marks.appendChild(place(stateSeal(card), { left: 70, top: 0, width: 62, height: 62 }));
+    marks.appendChild(place(el('b', '', 'A LEI'), { left: 0, top: 6, width: 58, height: 50 }));
   };
 
   // a card with any other theme uses the identity layout

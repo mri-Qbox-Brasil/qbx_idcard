@@ -29,7 +29,7 @@
 [data-model='portugal'] .m-logo.color { background: #5c3560; }
 [data-model='portugal'][data-theme='driver'] .m-logo.color { background: #3b44a8; }
 [data-model='portugal'][data-theme='weapon'] .m-logo.color { background: #1d3f63; }
-[data-model='portugal'][data-theme='lawyer'] .m-logo.color { background: #5a0f22; }
+[data-model='portugal'][data-theme='lawyer'] .m-logo.color { background: none; }
 [data-model] .m-logo.white { background: #fff; }
 [data-model] .m-logo.none { padding: 0; }
 [data-model] .m-logo .crest,
@@ -152,8 +152,13 @@
 [data-model] .m-ribbon { background: #b3131f; }
 [data-model] .m-notes { padding: 14px 18px; border: 2px solid #b3131f; font: 400 22px/1.45 Arial, sans-serif; color: #1a1414; }
 [data-model] .m-photo.red { background: #fff; border: 2px solid #b3131f; }
-[data-model] .m-photo.wine { background: #f1ebe8; border-radius: 6px; }
-[data-model] .m-wine { background: repeating-linear-gradient(32deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 6px), linear-gradient(100deg, #5a0f22, #8a1c38); }
+[data-model] .m-photo.plain { background: #e4e8e8; }
+[data-model] .m-watermark { color: #f9f0d9; }
+[data-model] .m-pink { color: #e3177f; }
+[data-model] .m-stamp { overflow: hidden; border-radius: 12px; }
+[data-model] .m-stamp > span { position: absolute; left: -14px; top: -6px; font: 700 13px/15.8px Consolas, monospace; white-space: pre; color: #1b1b1b; }
+[data-model] .m-marks { color: #f3d27a; }
+[data-model] .m-marks b { display: flex; align-items: center; justify-content: center; font: 700 17px Georgia, serif; color: #7a1050; background: linear-gradient(100deg, #e59ad0, #f7c6b0); transform: skewY(-6deg); }
 
 /* portuguese firearm licence */
 [data-model] .m-hologram { border-radius: 14px; background: linear-gradient(125deg, #6f7f8d, #cfdbe2 30%, #8d9ec0 48%, #d9d2e4 62%, #7c93a3 80%, #b9cbd2); }
