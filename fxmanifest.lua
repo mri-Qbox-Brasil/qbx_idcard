@@ -6,7 +6,7 @@ lua54 'yes'
 name 'qbx_idcard'
 description 'Physical ID cards and licenses shown in hand'
 repository 'https://github.com/Qbox-project/qbx_idcard'
-version '1.0.0'
+version '2.0.0'
 
 ui_page 'web/index.html'
 nui_callback_strict_mode 'true'
