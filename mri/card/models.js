@@ -262,11 +262,7 @@
   /* ---------- brazil ---------- */
 
   const BR_INK = '#17201c';
-  const BR_TONES = {
-    id: { base: '#f6f9ea', a: '#4fc0e4', b: '#c3d97a', c: '#f0dc62', title: '#0b6b3a' },
-    weapon: { base: '#f1efe4', a: '#8c98a8', b: '#b3a77c', c: '#d8c27a', title: '#33404f' },
-    lawyer: { base: '#fbf1ec', a: '#d98a90', b: '#e0b0a2', c: '#ecd08c', title: '#8f1722' },
-  };
+  const BR_TONE = { base: '#f6f9ea', a: '#4fc0e4', b: '#c3d97a', c: '#f0dc62', title: '#0b6b3a' };
 
   const brazilPaper = (tone, upside) => (ctx) => {
     ctx.fillStyle = tone.base;
@@ -304,15 +300,14 @@
   const brazilTitle = (card) => (upper(card.country) === 'BRASIL' ? 'REPÚBLICA FEDERATIVA DO BRASIL' : upper(card.country));
 
   const brazilFront = (card, photo) => {
-    if (card.theme === 'driver') return licenceFront(card, photo);
-    const tone = BR_TONES[card.theme] || BR_TONES.id;
+    const tone = BR_TONE;
     paper(front, brazilPaper(tone));
     logo(front, card, 40, 24, 116);
     const middle = { textAlign: 'center' };
     write(front, brazilTitle(card), 176, 20, 33, { ...middle, fontFamily: WIDE, fontWeight: 700, color: tone.title }, 690);
-    write(front, card.theme === 'id' ? 'GOVERNO FEDERAL' : upper(card.agency), 176, 62, 24, { ...middle, fontFamily: WIDE, fontWeight: 700, color: tone.title }, 690);
+    write(front, 'GOVERNO FEDERAL', 176, 62, 24, { ...middle, fontFamily: WIDE, fontWeight: 700, color: tone.title }, 690);
     write(front, `Estado de ${card.state}`, 176, 96, 20, { ...middle, fontFamily: SANS, color: BR_INK }, 690);
-    if (card.theme === 'id') write(front, card.agency, 176, 121, 20, { ...middle, fontFamily: SANS, color: BR_INK }, 690);
+    write(front, card.agency, 176, 121, 20, { ...middle, fontFamily: SANS, color: BR_INK }, 690);
     mapBadge(front, 884, 26, 104, '#1c8f86', '#8a2a78');
     write(front, card.title, 314, 160, 28, { fontFamily: WIDE, fontWeight: 700, color: '#0d1110' }, 670);
 
@@ -330,8 +325,7 @@
   };
 
   const brazilBack = (card, photo, rand) => {
-    if (card.theme === 'driver') return licenceBack(card, photo, rand);
-    const tone = BR_TONES[card.theme] || BR_TONES.id;
+    const tone = BR_TONE;
     paper(back, brazilPaper(tone, true));
     const mark = place(stateSeal(card, 'm-mark'), { left: 372, top: 60, width: 330, height: 330 });
     mark.style.color = tone.title;
@@ -505,13 +499,140 @@
     ghost(back, photo, { left: 742, top: 312, width: 74, height: 84 }, 0.35);
   };
 
+  /* brazilian firearm permit: white sheet in a green border, no photo */
+  const PORTE = { green: '#08663a', ink: '#12403a' };
+
+  const porteSheet = (face, bottom) => {
+    face.appendChild(place(el('div', 'm-sheet'), { left: 0, top: 0, width: W, height: H }));
+    const bar = { fontFamily: SANS, fontWeight: 800, color: '#fff', textAlign: 'center', letterSpacing: '0.5px' };
+    write(face, brazilTitle(current), 30, 3, 20, bar, 964);
+    write(face, bottom, 30, 619, 20, bar, 964);
+  };
+
+  const cell = (face, label, value, x, y, width, height = 56) => {
+    const box = frame(face, label, value, x, y, width, height, { textAlign: 'center' });
+    box.classList.add('square');
+  };
+
+  const porteFront = (card, photo, rand) => {
+    paper(front, (ctx) => {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, W, H);
+      hatch(ctx, null, 'rgba(8,102,58,.10)', 32, 6, 1.4, 0.8);
+      hatch(ctx, null, 'rgba(210,180,40,.12)', -32, 7, 1.8, 0.8);
+      for (const [x, color] of [[812, '#fdf000'], [872, '#0b9a3c']]) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + 58, 0);
+        ctx.lineTo(x + 58 + 260, 260);
+        ctx.lineTo(x + 260, 260);
+        ctx.fill();
+      }
+    });
+    porteSheet(front, `VÁLIDO EM TODO O TERRITÓRIO DE ${upper(card.state)}`);
+    logo(front, card, 62, 38, 100);
+    write(front, `MJSP - ${upper(card.agency)} - SINARM`, 180, 44, 22, { fontFamily: SANS, color: PORTE.ink }, 600);
+    write(front, card.title, 180, 82, 38, { fontFamily: SANS, fontWeight: 800, color: PORTE.ink }, 620);
+    cell(front, 'CERTIFICADO Nº', card.number, 66, 160, 266);
+    cell(front, 'EXPEDIÇÃO', `SINARM / ${stateCode(card)}`, 346, 160, 226);
+    cell(front, 'CATEGORIA', card.class, 586, 160, 286);
+    cell(front, 'VIA', '1', 886, 160, 74);
+    cell(front, 'NOME', upper(fullName(card)), 66, 242, 894);
+    cell(front, 'ABRANGÊNCIA', `ESTADO DE ${upper(card.state)}`, 66, 324, 894);
+    cell(front, 'Nº DA ARMA', 'CONFORME REGISTRO', 66, 406, 318);
+    cell(front, 'ESPÉCIE', '-', 398, 406, 140);
+    cell(front, 'MARCA', '-', 552, 406, 156);
+    cell(front, 'CALIBRE', '-', 722, 406, 106);
+    cell(front, 'FABRIC.', '-', 842, 406, 118);
+    cell(front, 'DATA EXPEDIÇÃO', card.issued, 66, 488, 228);
+    cell(front, 'VALIDADE', card.expires, 308, 488, 252);
+    cell(front, 'IDENTIDADE', card.dd, 574, 488, 386);
+    scribble(front, rand, 440, 544, 130);
+    write(front, 'A AUTENTICIDADE DESTE DOCUMENTO PODE SER VERIFICADA NA DELEGACIA MAIS PRÓXIMA', 66, 590, 14, { fontFamily: SANS, fontWeight: 800, color: '#e3202a', textAlign: 'center' }, 894);
+  };
+
+  const DUTIES = [
+    'Art. 10, § 2º. A autorização de porte de arma de fogo perderá automaticamente sua eficácia caso o portador dela seja detido ou abordado em estado de embriaguez ou sob efeito de substâncias químicas ou alucinógenas.',
+    'Art. 17. O porte de arma de fogo é pessoal, intransferível e revogável a qualquer tempo e será válido apenas em relação à arma nele especificada e com a apresentação do documento de identificação do portador.',
+    'Art. 19. O titular do porte de arma de fogo deverá comunicar imediatamente a mudança de domicílio ao órgão expedidor e o extravio, o furto ou o roubo da arma de fogo à unidade policial mais próxima.',
+    'Art. 20. O titular de porte de arma de fogo para defesa pessoal não poderá conduzi-la ostensivamente ou com ela adentrar ou permanecer em locais públicos, tais como igrejas, escolas, estádios desportivos, clubes, agências bancárias ou outros locais onde haja aglomeração de pessoas.',
+    '§ 1º A inobservância ao disposto neste artigo implicará na cassação do porte de arma de fogo e na apreensão da arma, pela autoridade competente, que adotará as medidas legais pertinentes.',
+  ];
+
+  const porteBack = (card) => {
+    paper(back, (ctx) => {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, W, H);
+      hatch(ctx, null, 'rgba(8,102,58,.07)', 32, 6, 1.4, 0.8);
+    });
+    porteSheet(back, 'NÃO É VÁLIDO COMO IDENTIFICAÇÃO');
+    write(back, 'DEVERES DO PORTADOR', 60, 42, 22, { fontFamily: SANS, fontWeight: 800, textAlign: 'center', textDecoration: 'underline' }, 904);
+    const text = place(el('div', 'm-duties'), { left: 62, top: 80, width: 900 });
+    add(text, ...DUTIES.map((line) => el('p', '', line)));
+    back.appendChild(text);
+    write(back, `Nº do Porte: ${card.number}`, 640, 566, 21, { fontFamily: SANS }, 320);
+  };
+
+  /* brazilian lawyer card: white, everything printed in red, the photo goes on the back */
+  const RED = '#b3131f';
+
+  const lawyerPaper = (ctx) => {
+    ctx.fillStyle = '#fffdfc';
+    ctx.fillRect(0, 0, W, H);
+    hatch(ctx, null, 'rgba(190,30,45,.12)', 28, 6, 1.8, 0.8);
+    hatch(ctx, null, 'rgba(190,30,45,.09)', -28, 6, 1.8, 0.8);
+    rosette(ctx, 560, 360, 230, 'rgba(190,30,45,.16)', 16);
+  };
+
+  const red = (face, label, value, x, y, width, size = 23) => {
+    write(face, label, x, y, 14, { fontFamily: SANS, fontWeight: 700, color: RED }, width);
+    write(face, upper(value) || '-', x, y + 17, size, { fontFamily: SANS, fontWeight: 700, color: '#1a1414' }, width);
+  };
+
+  const lawyerFront = (card, photo, rand) => {
+    paper(front, lawyerPaper);
+    logo(front, card, 40, 26, 122);
+    const middle = { fontFamily: SANS, color: RED, textAlign: 'center' };
+    write(front, upper(card.agency), 190, 26, 36, { ...middle, fontWeight: 800 }, 794);
+    write(front, `CONSELHO SECCIONAL DE ${upper(card.state)}`, 190, 70, 22, { ...middle, fontWeight: 700 }, 794);
+    front.appendChild(place(el('div', 'm-ribbon'), { left: 190, top: 104, width: 794, height: 48 }));
+    write(front, card.title, 190, 109, 32, { ...middle, fontWeight: 800, color: '#fff', letterSpacing: '2px' }, 794);
+    front.appendChild(chip(40, 226));
+    red(front, 'Nº DA INSCRIÇÃO', `${card.number} / ${stateCode(card)}`, 236, 172, 740, 32);
+    red(front, 'NOME', fullName(card), 236, 236, 740, 27);
+    red(front, 'FILIAÇÃO', 'NÃO INFORMADA', 236, 294, 740);
+    red(front, 'NACIONALIDADE', card.nationality, 236, 348, 350);
+    red(front, 'DATA DE NASCIMENTO', card.birthdate, 610, 348, 366);
+    red(front, 'IDENTIDADE', card.dd, 236, 402, 350);
+    red(front, 'DATA DE EXPEDIÇÃO', card.issued, 610, 402, 366);
+    red(front, 'SEXO', card.sex, 236, 456, 350);
+    red(front, 'VALIDADE', card.expires, 610, 456, 366);
+    scribble(front, rand, 510, 508, 210);
+    const line = place(el('div', 'm-line'), { left: 420, top: 578, width: 400 });
+    line.style.background = RED;
+    front.appendChild(line);
+    write(front, 'PRESIDENTE DO CONSELHO SECCIONAL', 420, 586, 15, { ...middle, fontWeight: 700 }, 400);
+  };
+
+  const lawyerBack = (card, photo) => {
+    paper(back, lawyerPaper);
+    write(back, 'TEM FÉ PÚBLICA E VALE COMO DOCUMENTO DE IDENTIDADE', 40, 24, 21, { fontFamily: SANS, fontWeight: 800, color: RED, textAlign: 'center' }, 944);
+    portrait(back, photo, { left: 52, top: 82, width: 262, height: 350 }, 'red');
+    write(back, 'OBSERVAÇÕES', 360, 80, 16, { fontFamily: SANS, fontWeight: 700, color: RED });
+    const notes = place(el('div', 'm-notes', card.legal || ''), { left: 360, top: 104, width: 612, height: 328 });
+    back.appendChild(notes);
+    signature(back, card, 300, 476, 420, 52);
+    const line = place(el('div', 'm-line'), { left: 212, top: 556, width: 600 });
+    line.style.background = RED;
+    back.appendChild(line);
+    write(back, 'ASSINATURA DO PORTADOR', 212, 564, 16, { fontFamily: SANS, fontWeight: 700, color: RED, textAlign: 'center' }, 600);
+    logo(back, card, 880, 340, 78);
+  };
+
   /* ---------- portugal ---------- */
 
-  const PT_TONES = {
-    id: { base: '#e6eaf6', line: '#a9b7dd', text: '#8d9cc9', head: '#7f93c4', dark: '#5c3560' },
-    weapon: { base: '#edefe4', line: '#b9c19e', text: '#8d9670', head: '#7d8a5a', dark: '#4a5430' },
-    lawyer: { base: '#f5e8ea', line: '#d9b0b8', text: '#b5808b', head: '#a6596a', dark: '#6e1f31' },
-  };
+  const PT_TONE = { base: '#e6eaf6', line: '#a9b7dd', text: '#8d9cc9', head: '#7f93c4' };
   const PT_INK = '#15171b';
 
   const portugalPaper = (tone) => (ctx) => {
@@ -575,8 +696,7 @@
   const republic = (card) => (upper(card.country) === 'PORTUGAL' ? 'REPÚBLICA PORTUGUESA' : upper(card.country));
 
   const portugalFront = (card, photo) => {
-    if (card.theme === 'driver') return cartaFront(card, photo);
-    const tone = PT_TONES[card.theme] || PT_TONES.id;
+    const tone = PT_TONE;
     paper(front, portugalPaper(tone));
     logo(front, card, 34, 28, 104);
     const gray = '#7b7f8a';
@@ -584,7 +704,7 @@
     write(front, card.subtitle, 286, 52, 25, { fontFamily: DIN, fontWeight: 600, color: gray }, 330);
     write(front, upper(card.country), 630, 14, 66, { fontFamily: SERIF, color: tone.head, letterSpacing: '1px', textAlign: 'right', lineHeight: 1.15 }, 360);
     write(front, `${republic(card)} | ESTADO DE ${upper(card.state)}`, 630, 90, 15, { fontFamily: DIN, fontWeight: 600, color: gray, textAlign: 'right' }, 360);
-    if (card.theme === 'id') front.appendChild(chip(106, 214));
+    front.appendChild(chip(106, 214));
 
     rule(front, tone, 286, 124, 704);
     ptPair(front, tone, 'APELIDO(S) | SURNAME', card.lastname, 286, 130, 700, 28);
@@ -609,8 +729,7 @@
   };
 
   const portugalBack = (card, photo, rand) => {
-    if (card.theme === 'driver') return cartaBack(card, photo, rand);
-    const tone = PT_TONES[card.theme] || PT_TONES.id;
+    const tone = PT_TONE;
     paper(back, portugalPaper(tone));
     const x = 286;
     rule(back, tone, x, 36, 704);
@@ -709,7 +828,180 @@
     write(back, key, 934, 24, 15, { ...ink, writingMode: 'vertical-rl', transform: 'rotate(180deg)', whiteSpace: 'normal', height: '598px', width: '64px', lineHeight: 1.4 });
   };
 
-  const MODELS = { brazil: [brazilFront, brazilBack], portugal: [portugalFront, portugalBack] };
+  /* portuguese firearm licence: castles, sphere and shield drawn in fine lines */
+  const pspPaper = (flip) => (ctx) => {
+    ctx.fillStyle = '#edf2f5';
+    ctx.fillRect(0, 0, W, H);
+    if (flip) {
+      ctx.translate(W, 0);
+      ctx.scale(-1, 1);
+    }
+    const line = 'rgba(70,105,135,.42)';
+    hatch(ctx, null, 'rgba(110,145,170,.22)', 12, 7, 2.4, 0.8);
+    const castle = (x, y, size, color) => {
+      ctx.fillStyle = color;
+      for (const [dx, dy, w, h] of [[-0.5, -0.5, 0.2, 0.26], [-0.1, -0.5, 0.2, 0.26], [0.3, -0.5, 0.2, 0.26], [-0.5, -0.24, 1, 0.16], [-0.36, -0.08, 0.24, 0.58], [0.12, -0.08, 0.24, 0.58], [-0.36, -0.08, 0.72, 0.2]]) ctx.fillRect(x + dx * size, y + dy * size, w * size, h * size);
+    };
+    for (let row = 0; row < 24; row++) for (let i = 0; i < 40; i++) castle(i * 27 + (row % 2) * 13, 12 + row * 28 + Math.sin(i / 5) * 16, 13, 'rgba(80,120,150,.26)');
+    const cx = 206;
+    const cy = 326;
+    ctx.fillStyle = 'rgba(237,242,245,.72)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 318, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1.3;
+    for (const r of [318, 312, 306, 300, 294, 288]) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (let k = -4; k <= 4; k++) {
+      ctx.beginPath();
+      ctx.moveTo(cx - 300, cy - 170 + k * 6);
+      ctx.lineTo(cx + 300, cy + 110 + k * 6);
+      ctx.moveTo(cx + k * 5, cy - 318);
+      ctx.lineTo(cx + k * 5, cy + 318);
+      ctx.stroke();
+    }
+    const shield = (s) => (c) => {
+      c.moveTo(cx - s, cy - s * 1.05);
+      c.lineTo(cx + s, cy - s * 1.05);
+      c.lineTo(cx + s, cy + s * 0.2);
+      c.arc(cx, cy + s * 0.2, s, 0, Math.PI);
+      c.closePath();
+    };
+    const fillShield = (s, color) => {
+      ctx.beginPath();
+      shield(s)(ctx);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.stroke();
+    };
+    fillShield(196, '#e2eaef');
+    hatch(ctx, shield(196), 'rgba(70,105,135,.3)', 45, 6, 3, 0.8);
+    fillShield(122, '#eef3f6');
+    hatch(ctx, shield(122), 'rgba(70,105,135,.3)', 0, 5, 3, 0.8);
+    for (const [x, y] of [[-158, -168], [0, -168], [158, -168], [-158, -20], [158, -20], [-112, 130], [112, 130]]) castle(cx + x, cy + y, 50, 'rgba(70,105,135,.42)');
+    for (const [x, y] of [[0, -78], [-72, 0], [0, 0], [72, 0], [0, 78]]) {
+      ctx.fillStyle = '#dbe5ec';
+      ctx.fillRect(cx + x - 30, cy + y - 34, 60, 68);
+      ctx.strokeRect(cx + x - 30, cy + y - 34, 60, 68);
+      for (const [dx, dy] of [[-15, -18], [15, -18], [0, 0], [-15, 18], [15, 18]]) {
+        ctx.beginPath();
+        ctx.arc(cx + x + dx, cy + y + dy, 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+  };
+
+  const pspFront = (card, photo) => {
+    paper(front, pspPaper(false));
+    logo(front, card, 36, 32, 112);
+    const middle = { fontFamily: SANS, color: '#10161b', textAlign: 'center' };
+    write(front, 'Ministério da Administração Interna', 164, 34, 23, { ...middle, fontWeight: 700 }, 566);
+    write(front, card.agency, 164, 66, 20, middle, 566);
+    write(front, card.title, 164, 100, 32, { ...middle, fontWeight: 800 }, 566);
+    const item = (label, value, x, y, width, size = 26) => {
+      write(front, label, x, y, 18, { fontFamily: SANS, fontWeight: 600, color: '#27343e' }, width);
+      write(front, value || '-', x, y + 22, size, { fontFamily: SANS, fontWeight: 700, color: '#0c1115' }, width);
+    };
+    item(card.numberLabel, card.number, 278, 196, 230);
+    item('Validade', card.expires, 536, 196, 210);
+    item('BI', card.dd, 278, 276, 230);
+    item('Emissão', card.issued, 536, 276, 210);
+    item('Nome', upper(fullName(card)), 72, 366, 672, 28);
+    item('Residência', upper(card.state), 72, 456, 672);
+    signature(front, card, 72, 548, 420, 46);
+    portrait(front, photo, { left: 772, top: 44, width: 214, height: 286 }, 'glow');
+    const foil = place(el('div', 'm-hologram'), { left: 780, top: 366, width: 196, height: 246 });
+    foil.appendChild(place(stateSeal(card, 'm-foilmark'), { left: 23, top: 48, width: 150, height: 150 }));
+    front.appendChild(foil);
+  };
+
+  const pspBack = (card, photo, rand) => {
+    paper(back, pspPaper(true));
+    const rows = ['B', 'B1', 'C', 'D', 'Especial', 'Tiro Desportivo', 'Colecionador'];
+    // B1 is the self-defence class, what a city permit is unless it names another
+    const owned = rows.find((name) => upper(name) === upper(card.class)) || 'B1';
+    const table = place(el('table', 'm-table'), { left: 150, top: 84, width: 724 });
+    const line = (values, head) => {
+      const row = el('tr', head ? 'head' : '');
+      row.style.height = '46px';
+      values.forEach((value, i) => {
+        const node = el('td', '', value);
+        node.style.width = `${[204, 260, 260][i]}px`;
+        row.appendChild(node);
+      });
+      table.appendChild(row);
+    };
+    line(['Tipo', 'Data de licença', 'Data de Validade'], true);
+    for (const name of rows) line([name, name === owned ? card.issued : '', name === owned ? card.expires : '']);
+    back.appendChild(table);
+    signature(back, card, 150, 500, 300, 42);
+    scribble(back, rand, 640, 500, 200);
+    write(back, 'ASSINATURA DO TITULAR', 150, 474, 17, { fontFamily: SANS, fontWeight: 600 });
+    write(back, 'O DIRETOR NACIONAL', 620, 474, 17, { fontFamily: SANS, fontWeight: 600, textAlign: 'right' }, 254);
+  };
+
+  /* portuguese lawyer card: white and burgundy, contactless with a validation code */
+  const WINE = '#7a1730';
+
+  const cedulaPaper = (ctx) => {
+    ctx.fillStyle = '#fdfbfa';
+    ctx.fillRect(0, 0, W, H);
+    hatch(ctx, null, 'rgba(122,23,48,.09)', 0, 6, 2.4, 0.8);
+    rosette(ctx, 800, 420, 280, 'rgba(122,23,48,.14)', 10);
+  };
+
+  const wine = (face, label, value, x, y, width, size = 27) => {
+    write(face, label, x, y, 16, { fontFamily: DIN, color: WINE }, width);
+    write(face, value || '-', x, y + 19, size, { fontFamily: DIN, fontWeight: 600, color: '#1b1518' }, width);
+  };
+
+  const cedulaFront = (card, photo) => {
+    paper(front, cedulaPaper);
+    front.appendChild(place(el('div', 'm-wine'), { left: 0, top: 0, width: W, height: 148 }));
+    logo(front, card, 34, 22, 104);
+    write(front, upper(card.agency), 166, 26, 42, { fontFamily: SERIF, color: '#fff', letterSpacing: '2px' }, 700);
+    write(front, card.title, 166, 86, 28, { fontFamily: DIN, color: '#f1d9df' }, 700);
+    const waves = place(svgEl('svg', { viewBox: '0 0 40 40', width: 62, height: 62 }), { left: 926, top: 42 });
+    for (const r of [8, 16, 24, 32]) waves.appendChild(svgEl('path', { d: `M${r * 0.75 + 4} ${20 - r * 0.6}A${r} ${r} 0 0 1 ${r * 0.75 + 4} ${20 + r * 0.6}`, fill: 'none', stroke: '#fff', 'stroke-width': 2.4, 'stroke-linecap': 'round' }));
+    front.appendChild(waves);
+    portrait(front, photo, { left: 48, top: 184, width: 260, height: 344 }, 'wine');
+    wine(front, 'Nome', fullName(card), 352, 184, 632, 34);
+    wine(front, card.numberLabel, card.number, 352, 268, 300, 34);
+    wine(front, 'Categoria', card.subtitle, 680, 268, 304, 30);
+    wine(front, 'Conselho Regional', card.state, 352, 352, 300);
+    wine(front, 'Nacionalidade', card.nationality, 680, 352, 304);
+    wine(front, 'Data de inscrição', card.issued, 352, 430, 300);
+    wine(front, 'Válida até', card.expires, 680, 430, 304);
+    signature(front, card, 352, 514, 400, 48);
+    write(front, 'Assinatura do titular', 352, 584, 16, { fontFamily: DIN, color: WINE });
+  };
+
+  const cedulaBack = (card, photo, rand) => {
+    paper(back, cedulaPaper);
+    const code = place(qr(rand), { left: 56, top: 60 });
+    Object.assign(code.style, { width: '280px', height: '280px', border: '8px solid #fff' });
+    back.appendChild(code);
+    write(back, 'Validação da cédula', 56, 350, 18, { fontFamily: DIN, color: WINE, textAlign: 'center' }, 280);
+    wine(back, 'Data de nascimento', card.birthdate, 392, 60, 280);
+    wine(back, 'Documento de identificação', card.dd, 692, 60, 290);
+    const legal = write(back, card.legal || '', 392, 150, 22, { fontFamily: DIN, color: '#3a2b30', whiteSpace: 'normal', lineHeight: 1.4 });
+    legal.style.width = '580px';
+    scribble(back, rand, 392, 300, 230);
+    write(back, 'O Bastonário', 392, 376, 18, { fontFamily: DIN, color: WINE });
+    back.appendChild(place(el('div', 'm-wine'), { left: 0, top: 500, width: W, height: 146 }));
+    logo(back, card, 34, 522, 100);
+    write(back, upper(card.agency), 160, 548, 34, { fontFamily: SERIF, color: '#fff', letterSpacing: '2px' }, 800);
+  };
+
+  // a card with any other theme uses the identity layout
+  const MODELS = {
+    brazil: { id: [brazilFront, brazilBack], driver: [licenceFront, licenceBack], weapon: [porteFront, porteBack], lawyer: [lawyerFront, lawyerBack] },
+    portugal: { id: [portugalFront, portugalBack], driver: [cartaFront, cartaBack], weapon: [pspFront, pspBack], lawyer: [cedulaFront, cedulaBack] },
+  };
 
   const fit = (root) => {
     for (const node of root.querySelectorAll('.fit')) {
@@ -723,11 +1015,11 @@
   };
 
   const draw = async (card, photo) => {
-    const [drawFront, drawBack] = MODELS[card.model];
+    const [drawFront, drawBack] = MODELS[card.model][card.theme] || MODELS[card.model].id;
     texture.dataset.theme = card.theme || 'id';
     front.replaceChildren();
     back.replaceChildren();
-    drawFront(card, photo);
+    drawFront(card, photo, seeded(`${card.number}:front`));
     drawBack(card, photo, seeded(`${card.number}:back`));
     front.appendChild(el('div', 'holo'));
     back.appendChild(el('div', 'holo'));
