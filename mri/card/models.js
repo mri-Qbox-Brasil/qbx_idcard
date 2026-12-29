@@ -1,17 +1,15 @@
-// Country card models. Loads before web/card.js: its helpers (el, seal, guilloche...) exist by the time a message arrives.
+// Country card models. Loads before web/card.js: its helpers (el, seal, linear...) exist by the time a message arrives.
 (() => {
-  const TEXT = {
-    brazil: {
-      lastname: 'Sobrenome', firstname: 'Nome', birthdate: 'Nascimento', expires: 'Validade', issued: 'Expedição', sex: 'Sexo',
-      nationality: 'Nacionalidade', class: 'Categoria', agency: 'Órgão expedidor', place: 'Local', signature: 'Assinatura do titular', control: 'Controle',
-    },
-    portugal: {
-      lastname: 'Apelido', firstname: 'Nome', birthdate: 'Nascimento', expires: 'Validade', issued: 'Emissão', sex: 'Sexo',
-      nationality: 'Nacionalidade', class: 'Categoria', agency: 'Entidade emissora', place: 'Local', signature: 'Assinatura do titular', control: 'Controlo',
-    },
-  };
-  // the driving licence numbers its fields
-  const DRIVER_CODES = { lastname: '1.', firstname: '2.', birthdate: '3.', issued: '4a.', expires: '4b.', class: '9.' };
+  const W = 1024;
+  const H = 646;
+  const SANS = "Arial, 'Helvetica Neue', sans-serif";
+  const WIDE = 'Verdana, Tahoma, sans-serif';
+  const DIN = "Bahnschrift, 'DIN Alternate', Arial, sans-serif";
+  const SERIF = "'Palatino Linotype', Palatino, Georgia, serif";
+  const MONO = "'Commit Mono', Consolas, monospace";
+
+  // rough outline of Brazil in longitude, latitude
+  const BRAZIL = [[-60.2, 5.2], [-59.9, 2.3], [-56.5, 1.9], [-52.6, 2.3], [-51.6, 4.2], [-50, 1.8], [-50, 0], [-48, -0.7], [-44.3, -2.5], [-41.5, -2.9], [-38.5, -3.7], [-35.3, -5.2], [-34.8, -7.5], [-35.3, -9.5], [-37.5, -11.7], [-39, -13.5], [-39.2, -17.5], [-40, -20], [-41.8, -22.7], [-44.5, -23.1], [-48, -25.3], [-48.7, -28.3], [-50.5, -30.5], [-52.3, -33], [-53.4, -33.7], [-53.5, -32.5], [-57.6, -30.2], [-55.8, -28.2], [-53.8, -27.1], [-54.6, -25.6], [-54.3, -24], [-55.5, -23.9], [-55.8, -22.3], [-57.9, -22.1], [-57.8, -18.5], [-58.4, -16.4], [-60.2, -16.2], [-60.5, -13.8], [-63, -12.6], [-65.3, -11], [-65.3, -9.8], [-68.7, -11.1], [-70.6, -11], [-70.5, -9.5], [-72.2, -10], [-73.2, -9.4], [-73.9, -7.4], [-72.9, -5.2], [-70, -4.3], [-69.4, -1], [-69.8, 1.7], [-67.3, 2], [-66.8, 1.2], [-64, 1.9], [-63.4, 3.9], [-60.8, 4.9]];
 
   let current = null;
 
@@ -20,174 +18,695 @@
     return parent;
   };
 
-  const cell = (text, key, value, className) => {
-    const node = el('div', `m-field ${className || ''}`);
-    return add(node, el('label', '', text[key] || key), el('b', 'fit', value || '-'));
+  const upper = (value) => String(value || '').toUpperCase();
+  const fullName = (card) => `${card.firstname || ''} ${card.lastname || ''}`.trim();
+  const dotted = (date) => String(date || '-').replace(/\//g, '.');
+
+  const place = (node, box) => {
+    node.style.position = 'absolute';
+    for (const key of ['left', 'top', 'width', 'height', 'right', 'bottom']) if (box[key] !== undefined) node.style[key] = `${box[key]}px`;
+    return node;
   };
 
-  const logo = (card) => {
-    const box = el('div', `m-logo ${card.logoBackground || 'color'}`);
-    return add(box, card.emblem ? image('crest', card.emblem) : seal(card.state));
+  // [x, y] is the top left corner; with a width the text shrinks to fit it
+  const write = (face, text, x, y, size, style = {}, width) => {
+    const node = place(el('div', width ? 'm-text fit' : 'm-text', text), { left: x, top: y, width });
+    Object.assign(node.style, { fontSize: `${size}px`, ...style });
+    face.appendChild(node);
+    return node;
   };
 
-  const portrait = (photo) => {
-    const box = el('div', 'm-photo');
-    return add(box, photo ? image('', photo) : el('div', 'm-silhouette'));
+  const paper = (face, draw) => {
+    const canvas = place(el('canvas'), { left: 0, top: 0 });
+    canvas.width = W;
+    canvas.height = H;
+    draw(canvas.getContext('2d'));
+    face.appendChild(canvas);
   };
 
-  const signature = (card, text) => {
-    const box = el('div', 'm-signature');
-    return add(box, el('i', 'shrink', `${card.firstname || ''} ${card.lastname || ''}`.trim()), el('span', '', text.signature));
-  };
-
-  const qr = (rand) => {
-    const size = 29;
-    const canvas = el('canvas', 'm-qr');
-    canvas.width = canvas.height = size * 8;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#16201b';
-    const finder = (x, y) => (x < 8 && y < 8) || (x > size - 9 && y < 8) || (x < 8 && y > size - 9);
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!finder(x, y) && rand() > 0.52) ctx.fillRect(x * 8, y * 8, 8, 8);
-    for (const [x, y] of [[0, 0], [size - 7, 0], [0, size - 7]]) {
-      ctx.fillRect(x * 8, y * 8, 56, 56);
-      ctx.clearRect((x + 1) * 8, (y + 1) * 8, 40, 40);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect((x + 1) * 8, (y + 1) * 8, 40, 40);
-      ctx.fillStyle = '#16201b';
-      ctx.fillRect((x + 2) * 8, (y + 2) * 8, 24, 24);
+  // fine wavy lines inside a shape: what gives security paper its look
+  const hatch = (ctx, shape, color, angle, gap, wave = 2, width = 0.9) => {
+    ctx.save();
+    if (shape) {
+      ctx.beginPath();
+      shape(ctx);
+      ctx.clip();
     }
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate((angle * Math.PI) / 180);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    for (let y = -700; y < 700; y += gap) {
+      ctx.moveTo(-700, y);
+      for (let x = -700; x <= 700; x += 7) ctx.lineTo(x, y + Math.sin(x / 9 + y / 40) * wave);
+    }
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const microtext = (ctx, text, color, size, gap, angle = 0, shape) => {
+    ctx.save();
+    if (shape) {
+      ctx.beginPath();
+      shape(ctx);
+      ctx.clip();
+    }
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate((angle * Math.PI) / 180);
+    ctx.fillStyle = color;
+    ctx.font = `700 ${size}px ${SANS}`;
+    const line = text.repeat(Math.ceil(2600 / Math.max(1, ctx.measureText(text).width)));
+    for (let y = -700, i = 0; y < 700; y += gap, i++) ctx.fillText(line, -900 - ((i * 137) % 400), y);
+    ctx.restore();
+  };
+
+  const rosette = (ctx, x, y, radius, color, petals = 12) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 0.8;
+    for (let k = 0; k < 16; k++) {
+      ctx.beginPath();
+      for (let i = 0; i <= 360; i += 2) {
+        const a = (i * Math.PI) / 180;
+        const r = radius * (0.35 + k * 0.042) + Math.sin(a * petals + k * 0.5) * radius * 0.09;
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  const starPath = (ctx, x, y, outer, inner) => {
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? inner : outer;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+    ctx.closePath();
+  };
+
+  const mapPath = (ctx, x, y, size) => {
+    for (const [lon, lat] of BRAZIL) ctx.lineTo(x + ((lon + 74) / 39.2) * size, y + ((5.2 - lat) / 39.2) * size);
+    ctx.closePath();
+  };
+
+  const mapBadge = (face, x, y, size, from, to) => {
+    const canvas = place(el('canvas'), { left: x, top: y });
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const fill = ctx.createLinearGradient(0, 0, size, size);
+    fill.addColorStop(0, from);
+    fill.addColorStop(1, to);
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    mapPath(ctx, 0, 0, size);
+    ctx.fill();
+    face.appendChild(canvas);
+  };
+
+  const logo = (face, card, x, y, size) => {
+    const box = place(el('div', `m-logo ${card.emblem ? card.logoBackground || 'color' : 'none'}`), { left: x, top: y, width: size, height: size });
+    face.appendChild(add(box, card.emblem ? image('crest', card.emblem) : seal(card.state)));
+  };
+
+  const portrait = (face, photo, box, className) => {
+    const node = place(el('div', `m-photo ${className || ''}`), box);
+    face.appendChild(add(node, photo ? image('', photo) : el('div', 'm-silhouette')));
+  };
+
+  const ghost = (face, photo, box, opacity) => {
+    const node = place(el('div', 'm-photo m-ghost'), box);
+    node.style.opacity = opacity;
+    if (photo) face.appendChild(add(node, image('', photo)));
+  };
+
+  const signature = (face, card, x, y, width, size = 42) => {
+    const box = place(el('div', 'm-signature'), { left: x, top: y, width });
+    const words = fullName(card).split(/\s+/);
+    const name = el('i', 'shrink', words.length > 5 ? `${words[0]} ${words[words.length - 1]}` : words.join(' '));
+    name.style.fontSize = `${size}px`;
+    face.appendChild(add(box, name));
+  };
+
+  // the issuer signs with a scribble that is always the same for a card
+  const scribble = (face, rand, x, y, width) => {
+    const svg = place(svgEl('svg', { viewBox: '0 0 200 60', width, height: width * 0.3 }), { left: x, top: y });
+    let d = 'M10 44C16 4 34 2 30 26S14 52 26 40';
+    for (let i = 0; i < 6; i++) d += `S${46 + i * 22} ${16 + rand() * 26} ${56 + i * 22} ${30 + rand() * 12}`;
+    svg.appendChild(svgEl('path', { d: `${d}L196 30`, fill: 'none', stroke: '#15181c', 'stroke-width': 1.8, 'stroke-linecap': 'round' }));
+    face.appendChild(svg);
+  };
+
+  const qr = (rand, size = 57) => {
+    const canvas = el('canvas');
+    canvas.width = canvas.height = size * 4;
+    const ctx = canvas.getContext('2d');
+    const block = (x, y, side, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x * 4, y * 4, side * 4, side * 4);
+    };
+    block(0, 0, size, '#fff');
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (rand() > 0.5) block(x, y, 1, '#101312');
+    const eye = (x, y, side) => {
+      block(x, y, side, '#101312');
+      block(x + 1, y + 1, side - 2, '#fff');
+      block(x + 2, y + 2, side - 4, '#101312');
+    };
+    for (const [x, y] of [[0, 0], [size - 8, 0], [0, size - 8]]) block(x, y, 8, '#fff');
+    for (const [x, y] of [[0, 0], [size - 7, 0], [0, size - 7]]) eye(x, y, 7);
+    for (const x of [6, 28, 50]) for (const y of [28, 50]) if (x + y > 40 && !(x === 6 && y === 50)) eye(x - 2, y - 2, 5);
     return canvas;
   };
 
-  const chip = () => {
-    const svg = svgEl('svg', { class: 'm-chip', viewBox: '0 0 120 96' });
-    add(
-      svg,
-      svgEl('rect', { x: 1, y: 1, width: 118, height: 94, rx: 14, fill: '#d9b765', stroke: '#8d6f2c', 'stroke-width': 2 }),
-      svgEl('path', { d: 'M40 1V95M80 1V95M1 33H40M1 63H40M80 33H119M80 63H119M40 48H80', fill: 'none', stroke: '#8d6f2c', 'stroke-width': 2.5 }),
-      svgEl('rect', { x: 44, y: 26, width: 32, height: 44, rx: 8, fill: '#e6c97e', stroke: '#8d6f2c', 'stroke-width': 2.5 }),
-    );
-    return svg;
-  };
-
-  const dotRing = () => {
-    const svg = svgEl('svg', { class: 'm-ring', viewBox: '0 0 100 100' });
-    for (let i = 0; i < 12; i++) {
-      const a = (i * Math.PI) / 6;
-      svg.appendChild(svgEl('circle', { cx: 50 + Math.sin(a) * 42, cy: 50 - Math.cos(a) * 42, r: 3.6, fill: '#ffd84a' }));
-    }
-    return svg;
-  };
+  const COUNTRY_CODES = { PORTUGAL: ['P', 'PRT'], BRASIL: ['BR', 'BRA'] };
 
   // [badge, machine text]; any other country name gives its first letters
-  const COUNTRY_CODES = { PORTUGAL: ['PT', 'PRT'], BRASIL: ['BR', 'BRA'] };
-
   const codeOf = (country, long) => {
     const name = mrzText(country).replace(/</g, '');
     return (COUNTRY_CODES[name] || [name.slice(0, 2), name.padEnd(3, '<').slice(0, 3)])[long ? 1 : 0];
   };
 
-  const machineText = (card) => {
+  const stateCode = (card) => upper(card.state).split(/\s+/).map((word) => word[0]).join('').slice(0, 2);
+
+  const machineText = (face, card, y, size, spacing, x = 60) => {
     const plain = (value) => mrzText(String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
-    const pad = (value) => (value + '<'.repeat(36)).slice(0, 36);
+    const pad = (value) => (value + '<'.repeat(30)).slice(0, 30);
     const code = codeOf(card.country, true);
-    return [
+    const text = [
       pad(`I<${code}${plain(card.number)}`),
       pad(`${mrzDate(card.birthdate)}${card.sex === 'F' ? 'F' : 'M'}${mrzDate(card.expires)}${code}`),
       pad(`${plain(card.lastname)}<<${plain(card.firstname)}`),
     ].join('\n');
+    write(face, text, x, y, size, { fontFamily: MONO, letterSpacing: `${spacing}px`, lineHeight: 1.5, color: '#101312' });
   };
 
-  const heading = (card) => {
-    const node = el('div', 'm-heading');
-    return add(node, el('small', '', `${card.country} · Estado de ${card.state}`), el('b', 'fit', card.title), el('span', 'fit', card.agency));
+  const vehicle = (kind) => {
+    const svg = svgEl('svg', { viewBox: '0 0 64 26', width: 56, height: 23 });
+    const box = (x, y, width, height, rx = 1) => svg.appendChild(svgEl('rect', { x, y, width, height, rx, fill: '#14181a' }));
+    const glass = (x, y, width, height) => svg.appendChild(svgEl('rect', { x, y, width, height, fill: '#dfeee8' }));
+    const wheel = (x, r = 3.6) => svg.appendChild(svgEl('circle', { cx: x, cy: 21, r, fill: '#14181a', stroke: '#e6f2ee', 'stroke-width': 0.8 }));
+    const path = (d, fill = 'none') => svg.appendChild(svgEl('path', { d, fill, stroke: '#14181a', 'stroke-width': 2 }));
+    if (kind === 'bike') {
+      path('M14 19L22 9H34L40 19M34 9L38 4H43M20 11L30 18H38');
+      for (const x of [13, 41]) svg.appendChild(svgEl('circle', { cx: x, cy: 19, r: 5, fill: 'none', stroke: '#14181a', 'stroke-width': 2 }));
+    } else if (kind === 'car') {
+      path('M6 20V14L16 12L22 6H38L46 12L56 14V20Z', '#14181a');
+      glass(23, 8, 6, 4);
+      glass(31, 8, 7, 4);
+      wheel(17);
+      wheel(45);
+    } else if (kind === 'bus') {
+      box(4, 5, 54, 15, 2);
+      for (let x = 7; x < 52; x += 8) glass(x, 8, 6, 5);
+      wheel(15);
+      wheel(46);
+    } else {
+      const start = kind === 'trailer' ? 22 : 6;
+      if (kind === 'trailer') {
+        box(2, 6, 16, 13);
+        box(18, 16, 5, 1.6);
+        wheel(10, 3);
+      }
+      box(start, 4, 42 - start, 15);
+      box(43, 8, 13, 11, 2);
+      glass(50, 10, 4, 4);
+      wheel(start + 7, 3.2);
+      wheel(49, 3.2);
+    }
+    return svg;
   };
 
-  const brazilFront = (card, photo, text) => {
-    const driver = card.theme === 'driver';
-    add(front, el('div', 'm-paper'), guilloche(1024, 646, 30, 'security'), stateSeal(card, 'm-watermark'));
-    add(front, add(el('div', 'm-header'), logo(card), heading(card), el('div', 'm-ribbon')));
-    add(front, portrait(photo), signature(card, text));
+  // rows: [category, vehicle]; the ones the holder has get the dates
+  const categoryTable = (face, card, rows, box, columns, rowHeight, font) => {
+    const table = place(el('table', 'm-table'), box);
+    table.style.fontFamily = font;
+    const owned = upper(card.class);
+    for (const [name, kind] of rows) {
+      const has = name === owned || (name.length === 1 && /^[A-E]{1,2}$/.test(owned) && owned.includes(name));
+      const row = el('tr');
+      row.style.height = `${rowHeight}px`;
+      const cells = [name, vehicle(kind), has ? dotted(card.issued) : '', has ? dotted(card.expires) : '', ''];
+      cells.forEach((value, i) => {
+        const cell = el('td', '', typeof value === 'string' ? value : null);
+        cell.style.width = `${columns[i]}px`;
+        if (typeof value !== 'string') cell.appendChild(value);
+        row.appendChild(cell);
+      });
+      table.appendChild(row);
+    }
+    face.appendChild(table);
+  };
 
-    const fields = el('div', 'm-fields');
-    add(
-      fields,
-      cell(text, 'firstname', `${card.firstname || ''} ${card.lastname || ''}`.trim(), 'wide'),
-      cell({ number: card.numberLabel }, 'number', card.number, 'strong half'),
-      card.class ? cell(text, 'class', card.class, 'strong') : cell(text, 'sex', card.sex),
-      cell(text, 'birthdate', card.birthdate),
-      cell(text, 'issued', card.issued),
-      cell(text, 'expires', card.expires, 'alert'),
-      cell(text, 'nationality', card.nationality, 'half'),
-      card.class ? cell(text, 'sex', card.sex) : cell(text, 'control', card.dd),
+  /* ---------- brazil ---------- */
+
+  const BR_INK = '#17201c';
+  const BR_TONES = {
+    id: { base: '#f6f9ea', a: '#4fc0e4', b: '#c3d97a', c: '#f0dc62', title: '#0b6b3a' },
+    weapon: { base: '#f1efe4', a: '#8c98a8', b: '#b3a77c', c: '#d8c27a', title: '#33404f' },
+    lawyer: { base: '#fbf1ec', a: '#d98a90', b: '#e0b0a2', c: '#ecd08c', title: '#8f1722' },
+  };
+
+  const brazilPaper = (tone, upside) => (ctx) => {
+    ctx.fillStyle = tone.base;
+    ctx.fillRect(0, 0, W, H);
+    if (upside) {
+      ctx.translate(W, 0);
+      ctx.scale(-1, 1);
+    }
+    const left = (c) => { c.moveTo(-10, 150); c.bezierCurveTo(260, 220, 330, 420, 270, 660); c.lineTo(-10, 660); c.closePath(); };
+    const right = (c) => { c.moveTo(1034, 170); c.bezierCurveTo(820, 260, 700, 470, 800, 660); c.lineTo(1034, 660); c.closePath(); };
+    const band = (c) => { c.moveTo(200, -10); c.bezierCurveTo(560, 160, 820, 120, 1034, 20); c.lineTo(1034, 240); c.bezierCurveTo(760, 330, 420, 300, 60, 40); c.closePath(); };
+    const diamond = (c) => { c.moveTo(512, 60); c.lineTo(940, 380); c.lineTo(512, 700); c.lineTo(90, 380); c.closePath(); };
+    hatch(ctx, null, `${tone.b}88`, 38, 5, 1.2);
+    hatch(ctx, diamond, `${tone.c}bb`, -38, 5, 1.6);
+    hatch(ctx, band, `${tone.b}aa`, -18, 4.5, 2.4, 1);
+    hatch(ctx, left, `${tone.a}cc`, 52, 4, 2, 1.1);
+    hatch(ctx, left, `${tone.a}77`, -40, 5, 2);
+    hatch(ctx, right, `${tone.a}cc`, -52, 4, 2, 1.1);
+    hatch(ctx, right, `${tone.a}77`, 40, 5, 2);
+    for (let k = 0; k < 7; k++) {
+      ctx.strokeStyle = `${tone.b}99`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(960, -120, 250 + k * 13, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    microtext(ctx, 'Brasil Brasil ', `${tone.b}aa`, 9, 15, -18, band);
+  };
+
+  const pair = (face, label, value, x, y, width, size = 21) => {
+    write(face, label, x, y, 17, { fontFamily: SANS, color: BR_INK }, width);
+    write(face, upper(value) || '-', x, y + 20, size, { fontFamily: WIDE, fontWeight: 700, color: '#0d1110' }, width);
+  };
+
+  const brazilTitle = (card) => (upper(card.country) === 'BRASIL' ? 'REPÚBLICA FEDERATIVA DO BRASIL' : upper(card.country));
+
+  const brazilFront = (card, photo) => {
+    if (card.theme === 'driver') return licenceFront(card, photo);
+    const tone = BR_TONES[card.theme] || BR_TONES.id;
+    paper(front, brazilPaper(tone));
+    logo(front, card, 40, 24, 116);
+    const middle = { textAlign: 'center' };
+    write(front, brazilTitle(card), 176, 20, 33, { ...middle, fontFamily: WIDE, fontWeight: 700, color: tone.title }, 690);
+    write(front, card.theme === 'id' ? 'GOVERNO FEDERAL' : upper(card.agency), 176, 62, 24, { ...middle, fontFamily: WIDE, fontWeight: 700, color: tone.title }, 690);
+    write(front, `Estado de ${card.state}`, 176, 96, 20, { ...middle, fontFamily: SANS, color: BR_INK }, 690);
+    if (card.theme === 'id') write(front, card.agency, 176, 121, 20, { ...middle, fontFamily: SANS, color: BR_INK }, 690);
+    mapBadge(front, 884, 26, 104, '#1c8f86', '#8a2a78');
+    write(front, card.title, 314, 160, 28, { fontFamily: WIDE, fontWeight: 700, color: '#0d1110' }, 670);
+
+    portrait(front, photo, { left: 40, top: 212, width: 236, height: 312 }, 'glow');
+    pair(front, 'Nome / Name', fullName(card), 314, 214, 670, 24);
+    pair(front, `${card.numberLabel} / Personal Number`, card.number, 314, 280, 340);
+    pair(front, card.class ? 'Categoria / Category' : 'Sexo / Sex', card.class || card.sex, 674, 280, 310);
+    pair(front, 'Data de Nascimento / Date of Birth', card.birthdate, 314, 342, 340);
+    pair(front, 'Nacionalidade / Nationality', card.nationality, 674, 342, 310);
+    pair(front, 'Local de Emissão / Place of Issue', card.state, 314, 404, 340);
+    pair(front, 'Data de Validade / Date of Expiry', card.expires, 674, 404, 310);
+    signature(front, card, 400, 480, 330, 46);
+    write(front, 'Assinatura do Titular / Cardholder’s Signature', 340, 556, 18, { ...middle, fontFamily: SANS, color: BR_INK }, 450);
+    write(front, card.subtitle, 40, 556, 18, { ...middle, fontFamily: WIDE, fontWeight: 700, color: tone.title }, 236);
+  };
+
+  const brazilBack = (card, photo, rand) => {
+    if (card.theme === 'driver') return licenceBack(card, photo, rand);
+    const tone = BR_TONES[card.theme] || BR_TONES.id;
+    paper(back, brazilPaper(tone, true));
+    const mark = place(stateSeal(card, 'm-mark'), { left: 372, top: 60, width: 330, height: 330 });
+    mark.style.color = tone.title;
+    back.appendChild(mark);
+    const code = place(qr(rand), { left: 52, top: 44 });
+    Object.assign(code.style, { width: '232px', height: '232px', border: '6px solid #fff' });
+    back.appendChild(code);
+    write(back, `${card.number}${card.dd || ''}`, 16, 50, 17, { fontFamily: SANS, writingMode: 'vertical-rl', transform: 'rotate(180deg)', height: '232px', textAlign: 'center' });
+    pair(back, 'Filiação / Filiation', 'NÃO INFORMADA', 316, 38, 480);
+    pair(back, 'Órgão Expedidor / Card Issuer', `${card.agency} - ${card.state}`, 316, 104, 480);
+    pair(back, 'Local / Place of Issue', `${card.state} / ${stateCode(card)}`, 316, 170, 330);
+    pair(back, 'Data de Emissão / Issue Date', card.issued, 700, 170, 290);
+    pair(back, 'Controle / Control', card.dd, 316, 236, 330);
+    scribble(back, rand, 420, 300, 220);
+    write(back, 'Assinatura do Expedidor / Card Issuer Signature', 316, 366, 18, { textAlign: 'center', fontFamily: SANS, color: BR_INK }, 430);
+    write(back, card.legal || '', 52, 306, 14, { fontFamily: SANS, color: BR_INK, whiteSpace: 'normal', width: '236px', lineHeight: 1.3 });
+    ghost(back, photo, { left: 846, top: 236, width: 130, height: 166 }, 0.34);
+    const strip = place(el('div', 'm-strip'), { left: 0, right: 0, bottom: 0, height: 226 });
+    strip.style.borderTop = `4px solid ${tone.a}`;
+    back.appendChild(strip);
+    write(back, `VÁLIDA EM TODO O TERRITÓRIO DE ${upper(card.state)}`, 200, 430, 15, { fontFamily: SANS, letterSpacing: '1px', textAlign: 'center' }, 624);
+    machineText(back, card, 464, 33, 10.6);
+  };
+
+  /* brazilian driving licence: one green sheet, every field in its own frame */
+  const CNH = { ink: '#1b2a26', green: '#1f7a5a', deep: '#14543f' };
+
+  const licencePaper = (flip) => (ctx) => {
+    const fill = ctx.createLinearGradient(0, 0, W, H);
+    fill.addColorStop(0, '#d3ebe6');
+    fill.addColorStop(0.45, '#a5dccb');
+    fill.addColorStop(1, '#c3e4ec');
+    ctx.fillStyle = fill;
+    ctx.fillRect(0, 0, W, H);
+    const cx = flip ? 440 : 725;
+    const cy = flip ? 330 : 390;
+    const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, 330);
+    glow.addColorStop(0, 'rgba(62,176,130,.6)');
+    glow.addColorStop(1, 'rgba(62,176,130,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    hatch(ctx, null, 'rgba(38,140,130,.30)', 32, 4, 1.4, 0.8);
+    hatch(ctx, null, 'rgba(255,255,255,.45)', -32, 6, 1.8, 0.8);
+    ctx.lineWidth = 2;
+    for (let k = 0; k < 9; k++) {
+      ctx.strokeStyle = k % 3 ? 'rgba(255,255,255,.7)' : 'rgba(226,190,110,.55)';
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 8) ctx.lineTo(x, 90 + k * 70 + Math.sin(x / 90 + k) * 34);
+      ctx.stroke();
+    }
+    ctx.font = `800 26px ${SANS}`;
+    ctx.fillStyle = 'rgba(70,160,170,.30)';
+    for (let i = 0; i < 26; i++) ctx.fillText(i % 2 ? 'BR' : 'CNH', 130 + ((i * 211) % 860), 90 + ((i * 97) % 540));
+    ctx.fillStyle = 'rgba(80,165,190,.28)';
+    for (const [x, y, size] of [[880, 470, 90], [170, 520, 80], [610, 110, 70]]) {
+      ctx.beginPath();
+      mapPath(ctx, x, y, size);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.75)';
+    ctx.lineWidth = 5;
+    if (flip) {
+      ctx.strokeStyle = 'rgba(40,130,95,.35)';
+      for (const r of [270, 215]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(40,150,105,.32)';
+      ctx.beginPath();
+      mapPath(ctx, cx - 165, cy - 165, 330);
+      ctx.fill();
+    } else {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = 'rgba(30,140,95,.35)';
+      ctx.lineWidth = 3;
+      for (let a = 0; a < 72; a++) {
+        ctx.rotate(Math.PI / 36);
+        ctx.beginPath();
+        ctx.moveTo(0, -120);
+        ctx.lineTo(0, a % 2 ? -205 : -180);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,.8)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      starPath(ctx, cx, cy, 165, 66);
+      ctx.fillStyle = 'rgba(48,160,112,.35)';
+      ctx.fill();
+      ctx.stroke();
+    }
+  };
+
+  const frame = (face, label, value, x, y, width, height, style = {}) => {
+    const box = place(el('div', 'm-frame'), { left: x, top: y, width, height });
+    const text = el('b', 'fit', value || '');
+    Object.assign(text.style, { lineHeight: `${height - 4}px`, ...style });
+    face.appendChild(add(box, el('span', '', label), text));
+    return box;
+  };
+
+  const sideStrip = (face, text, y, height, gold) => {
+    const node = place(el('div', `m-side ${gold ? 'gold' : ''}`, text), { left: 26, top: y, width: 48, height });
+    face.appendChild(node);
+  };
+
+  const sideNumber = (face, card, y, height) =>
+    write(face, card.number, 80, y, 30, { fontFamily: SANS, letterSpacing: '6px', writingMode: 'vertical-rl', transform: 'rotate(180deg)', height: `${height}px`, color: '#26332f' });
+
+  const licenceFront = (card, photo) => {
+    paper(front, licencePaper(false));
+    front.appendChild(place(el('div', 'm-band'), { left: 150, top: 22, width: 850, height: 88 }));
+    logo(front, card, 32, 18, 104);
+    const outlined = { fontFamily: SANS, fontWeight: 800, color: '#e9f5ee', textShadow: '0 0 2px #0f3b2c, 0 0 2px #0f3b2c', letterSpacing: '1px' };
+    write(front, brazilTitle(card), 168, 25, 32, outlined, 610);
+    write(front, 'MINISTÉRIO DOS TRANSPORTES', 168, 60, 20, outlined, 610);
+    write(front, `${upper(card.agency)} DE ${upper(card.state)}`, 168, 83, 20, outlined, 610);
+    const oval = place(el('div', 'm-oval', codeOf(card.country)), { left: 800, top: 24, width: 134, height: 84 });
+    front.appendChild(oval);
+    const title = write(front, `${upper(card.title)} / DRIVER LICENSE / PERMISO DE CONDUCCIÓN`, 150, 116, 25, { fontFamily: SANS, fontWeight: 700, color: CNH.deep, letterSpacing: '-0.6px' }, 850);
+    title.style.textAlign = 'center';
+    mapBadge(front, 24, 134, 104, '#6d3a26', '#2f130c');
+    sideStrip(front, `VÁLIDA EM ${upper(card.state)}`, 256, 366);
+    sideNumber(front, card, 256, 366);
+
+    const red = { color: '#cf1a26' };
+    const right = 1000;
+    frame(front, '2 e 1  NOME E SOBRENOME', upper(fullName(card)), 150, 162, 650, 44);
+    frame(front, '1ª HABILITAÇÃO', card.issued, 812, 162, right - 812, 44, { textAlign: 'center' });
+    portrait(front, photo, { left: 162, top: 232, width: 236, height: 296 }, 'licence');
+    frame(front, '3  DATA, LOCAL E UF DE NASCIMENTO', `${card.birthdate || '-'}  ${upper(card.nationality)}`, 438, 226, right - 438, 42);
+    frame(front, '4a  DATA EMISSÃO', card.issued, 438, 284, 170, 42, { textAlign: 'center' });
+    frame(front, '4b  VALIDADE', card.expires, 620, 284, 170, 42, { ...red, textAlign: 'center', fontWeight: 700 });
+    frame(front, 'ACC', '', 802, 284, 118, 42).classList.add('barred');
+    write(front, 'D', 944, 278, 42, { fontFamily: SANS, fontWeight: 800, color: '#111' });
+    frame(front, '4c  DOC. IDENTIDADE / ÓRG. EMISSOR / UF', `${card.dd || '-'}  SSP  ${stateCode(card)}`, 438, 342, right - 438, 42);
+    frame(front, 'SEXO', card.sex, 438, 400, 120, 42, { textAlign: 'center' });
+    frame(front, '5  Nº REGISTRO', card.number, 570, 400, 250, 42, { ...red, textAlign: 'center', fontWeight: 700, letterSpacing: '2px' });
+    frame(front, '9  CAT. HAB.', card.class, 832, 400, right - 832, 42, { ...red, textAlign: 'center', fontWeight: 700 });
+    frame(front, 'NACIONALIDADE', upper(card.nationality), 438, 458, right - 438, 42);
+    frame(front, 'FILIAÇÃO', 'NÃO INFORMADA', 438, 516, right - 438, 104, { lineHeight: '44px' });
+    signature(front, card, 170, 538, 220, 38);
+    front.appendChild(place(el('div', 'm-line'), { left: 150, top: 590, width: 260 }));
+    write(front, '7  ASSINATURA DO PORTADOR', 150, 598, 15, { fontFamily: SANS, fontWeight: 600, textAlign: 'center' }, 260);
+  };
+
+  const licenceBack = (card, photo, rand) => {
+    paper(back, licencePaper(true));
+    sideStrip(back, 'PROIBIDO PLASTIFICAR', 18, 610, true);
+    sideNumber(back, card, 330, 296);
+    const columns = [52, 76, 112, 112, 56];
+    for (const [x, rows] of [
+      [150, [['ACC', 'bike'], ['A', 'bike'], ['A1', 'bike'], ['B', 'car'], ['B1', 'car'], ['C', 'truck'], ['C1', 'truck']]],
+      [586, [['D', 'bus'], ['D1', 'bus'], ['BE', 'trailer'], ['CE', 'trailer'], ['C1E', 'trailer'], ['DE', 'trailer'], ['D1E', 'trailer']]],
+    ]) {
+      [9, 10, 11, 12].forEach((n, i) => write(back, n, x + [6, 134, 246, 362][i], 14, 14, { fontFamily: SANS, fontWeight: 700 }));
+      categoryTable(back, card, rows, { left: x, top: 32, width: 414 }, columns, 37, SANS);
+    }
+    const notes = frame(back, '12  OBSERVAÇÕES', '', 150, 316, 500, 178);
+    notes.appendChild(el('p', '', upper(card.legal)));
+    frame(back, 'LOCAL', `${upper(card.state)} - ${stateCode(card)}`, 150, 514, 500, 42);
+    scribble(back, rand, 720, 392, 230);
+    back.appendChild(place(el('div', 'm-line'), { left: 690, top: 464, width: 300 }));
+    write(back, 'ASSINATURA DO EMISSOR', 690, 472, 15, { fontFamily: SANS, fontWeight: 600, textAlign: 'center' }, 300);
+    write(back, `${card.number}\n${stateCode(card)} ${card.dd || ''}`, 690, 500, 19, { fontFamily: SANS, textAlign: 'center', width: '300px', lineHeight: 1.3 });
+    write(back, upper(card.state), 150, 566, 30, { fontFamily: SANS, fontWeight: 800, color: CNH.green, textAlign: 'center', letterSpacing: '1px' }, 850);
+    back.appendChild(place(el('div', 'm-foil', `${upper(card.agency)}  `.repeat(6)), { left: 150, top: 606, width: 850, height: 26 }));
+    logo(back, card, 880, 318, 66);
+    ghost(back, photo, { left: 742, top: 312, width: 74, height: 84 }, 0.35);
+  };
+
+  /* ---------- portugal ---------- */
+
+  const PT_TONES = {
+    id: { base: '#e6eaf6', line: '#a9b7dd', text: '#8d9cc9', head: '#7f93c4', dark: '#5c3560' },
+    weapon: { base: '#edefe4', line: '#b9c19e', text: '#8d9670', head: '#7d8a5a', dark: '#4a5430' },
+    lawyer: { base: '#f5e8ea', line: '#d9b0b8', text: '#b5808b', head: '#a6596a', dark: '#6e1f31' },
+  };
+  const PT_INK = '#15171b';
+
+  const portugalPaper = (tone) => (ctx) => {
+    const fill = ctx.createLinearGradient(0, 0, W, H);
+    fill.addColorStop(0, '#f3f5fb');
+    fill.addColorStop(0.5, tone.base);
+    fill.addColorStop(1, '#eef2f4');
+    ctx.fillStyle = fill;
+    ctx.fillRect(0, 0, W, H);
+    hatch(ctx, null, `${tone.line}66`, 0, 5, 1.6, 0.8);
+    hatch(ctx, null, `${tone.line}33`, 62, 7, 2.6, 0.8);
+    // armillary sphere bleeding off the left edge
+    ctx.strokeStyle = `${tone.text}88`;
+    ctx.lineWidth = 2;
+    for (const r of [96, 104, 122]) {
+      ctx.beginPath();
+      ctx.arc(20, 350, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (const k of [0.3, 0.62]) {
+      ctx.beginPath();
+      ctx.ellipse(20, 350, 104, 104 * k, 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 15; i++) {
+      const a = -1.35 + i * 0.193;
+      ctx.save();
+      ctx.translate(20 + Math.cos(a) * 158, 350 + Math.sin(a) * 158);
+      ctx.rotate(a + 0.9);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 32, 10, 0, 0, Math.PI * 2);
+      ctx.moveTo(-32, 0);
+      ctx.lineTo(32, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+    rosette(ctx, 690, 490, 120, 'rgba(110,190,170,.30)');
+  };
+
+  const chip = (x, y) => {
+    const svg = place(svgEl('svg', { viewBox: '0 0 160 140', width: 156, height: 137 }), { left: x, top: y });
+    return add(
+      svg,
+      svgEl('rect', { x: 2, y: 2, width: 156, height: 136, rx: 20, fill: '#efdc62', stroke: '#6d6232', 'stroke-width': 2.5 }),
+      svgEl('path', { d: 'M52 2V138M108 42V138M108 42H158M2 42H52M2 72H52M2 102H52M108 72H158M108 102H158', fill: 'none', stroke: '#6d6232', 'stroke-width': 2.2 }),
     );
-    add(front, fields, el('div', 'm-wave'));
-    if (driver) add(front, el('div', 'm-side', card.number));
-    if (photo) add(front, image('m-ghost', photo));
-    add(front, add(el('div', 'm-foot'), el('span', '', card.subtitle || ''), el('span', '', `Nº ${card.number}`)), el('div', 'holo'));
   };
 
-  const brazilBack = (card, text, rand) => {
-    add(back, el('div', 'm-paper'), guilloche(1024, 646, 34, 'security'), stateSeal(card, 'm-stamp'));
-    const info = el('div', 'm-info');
-    add(info, el('h3', 'fit', card.title));
-    const grid = el('div', 'm-grid');
-    add(
-      grid,
-      cell(text, 'agency', card.agency, 'half'),
-      cell(text, 'place', card.state),
-      cell(text, 'issued', card.issued),
-      cell(text, 'expires', card.expires),
-      cell(text, 'control', card.dd),
-    );
-    add(info, grid, el('p', 'm-legal', card.legal || ''));
-    add(back, info, add(el('div', 'm-qrbox'), qr(rand), el('span', '', card.number)));
-    add(back, el('div', 'm-mrz', machineText(card)), el('div', 'holo'));
+  const ptPair = (face, tone, label, value, x, y, width, size = 26, lines = 1) => {
+    write(face, label, x, y, 14.5, { fontFamily: DIN, color: tone.text, lineHeight: 1.1, whiteSpace: 'pre' });
+    write(face, upper(value) || '-', x, y + 16 * lines + 5, size, { fontFamily: DIN, fontWeight: 600, color: PT_INK }, width);
   };
 
-  const portugalFront = (card, photo, text) => {
-    const driver = card.theme === 'driver';
-    const label = (key) => ({ [key]: driver && DRIVER_CODES[key] ? `${DRIVER_CODES[key]} ${text[key]}` : text[key] });
-    add(front, el('div', 'm-paper'), guilloche(1024, 646, 36, 'security'), stateSeal(card, 'm-watermark'));
-
-    const flag = el('div', 'm-flag');
-    add(flag, dotRing(), el('b', '', codeOf(card.country)));
-    const title = el('div', 'm-title');
-    add(title, el('b', 'fit', card.title), el('span', 'fit', `${card.subtitle || ''} · ${card.country}`));
-    add(front, add(el('div', 'm-header'), flag, title, logo(card)));
-
-    add(front, portrait(photo), signature(card, text));
-    const fields = el('div', 'm-fields');
-    add(
-      fields,
-      cell(label('lastname'), 'lastname', card.lastname, 'wide'),
-      cell(label('firstname'), 'firstname', card.firstname, 'wide'),
-      cell(label('birthdate'), 'birthdate', card.birthdate),
-      cell(label('sex'), 'sex', card.sex),
-      cell(label('nationality'), 'nationality', card.nationality),
-      cell(label('issued'), 'issued', card.issued),
-      cell(label('expires'), 'expires', card.expires),
-      card.class ? cell(label('class'), 'class', card.class, 'strong') : cell({ place: text.place }, 'place', card.state),
-      cell({ number: driver ? `5. ${card.numberLabel}` : card.numberLabel }, 'number', card.number, 'strong wide'),
-    );
-    add(front, fields);
-    if (photo) add(front, image('m-ghost', photo));
-    add(front, el('div', 'holo'));
+  const rule = (face, tone, x, y, width) => {
+    const line = place(el('div'), { left: x, top: y, width, height: 1.5 });
+    line.style.background = tone.line;
+    face.appendChild(line);
   };
 
-  const portugalBack = (card, text, rand) => {
-    add(back, el('div', 'm-paper'), guilloche(1024, 646, 36, 'security'), stateSeal(card, 'm-stamp'));
-    const info = el('div', 'm-info');
-    add(info, chip());
-    const grid = el('div', 'm-grid');
-    add(grid, cell(text, 'agency', card.agency, 'half'), cell(text, 'place', card.state), cell(text, 'issued', card.issued), cell(text, 'expires', card.expires), cell(text, 'control', card.dd));
-    add(info, grid);
-    add(back, info, el('p', 'm-legal', card.legal || ''));
-    const bars = el('canvas', 'm-bars');
+  const republic = (card) => (upper(card.country) === 'PORTUGAL' ? 'REPÚBLICA PORTUGUESA' : upper(card.country));
+
+  const portugalFront = (card, photo) => {
+    if (card.theme === 'driver') return cartaFront(card, photo);
+    const tone = PT_TONES[card.theme] || PT_TONES.id;
+    paper(front, portugalPaper(tone));
+    logo(front, card, 34, 28, 104);
+    const gray = '#7b7f8a';
+    write(front, card.title, 286, 26, 25, { fontFamily: DIN, fontWeight: 600, color: gray }, 330);
+    write(front, card.subtitle, 286, 52, 25, { fontFamily: DIN, fontWeight: 600, color: gray }, 330);
+    write(front, upper(card.country), 630, 14, 66, { fontFamily: SERIF, color: tone.head, letterSpacing: '1px', textAlign: 'right', lineHeight: 1.15 }, 360);
+    write(front, `${republic(card)} | ESTADO DE ${upper(card.state)}`, 630, 90, 15, { fontFamily: DIN, fontWeight: 600, color: gray, textAlign: 'right' }, 360);
+    if (card.theme === 'id') front.appendChild(chip(106, 214));
+
+    rule(front, tone, 286, 124, 704);
+    ptPair(front, tone, 'APELIDO(S) | SURNAME', card.lastname, 286, 130, 700, 28);
+    rule(front, tone, 286, 212, 704);
+    ptPair(front, tone, 'NOME(S) | GIVEN NAME', card.firstname, 286, 218, 700, 28);
+    rule(front, tone, 286, 300, 460);
+    ptPair(front, tone, 'SEXO\nSEX', card.sex, 286, 306, 50, 25, 2);
+    ptPair(front, tone, card.class ? 'CATEGORIA\nCATEGORY' : 'NACIONALIDADE\nNATIONALITY', card.class || card.nationality, 372, 306, 176, 25, 2);
+    ptPair(front, tone, 'DATA DE NASCIMENTO\nDATE OF BIRTH', String(card.birthdate || '-').replace(/\//g, ' '), 566, 306, 176, 25, 2);
+    rule(front, tone, 286, 386, 460);
+    const plate = place(el('div'), { left: 286, top: 408, width: 262, height: 64 });
+    plate.style.background = `${tone.line}66`;
+    front.appendChild(plate);
+    ptPair(front, tone, `${upper(card.numberLabel)}\nDOCUMENT No.`, card.number, 296, 392, 246, 28, 2);
+    ptPair(front, tone, 'DATA DE VALIDADE\nEXPIRY DATE', String(card.expires || '-').replace(/\//g, ' '), 566, 392, 176, 25, 2);
+    rule(front, tone, 286, 482, 460);
+    write(front, 'ASSINATURA DO TITULAR | HOLDER’S SIGNATURE', 286, 487, 14.5, { fontFamily: DIN, color: tone.text });
+    signature(front, card, 296, 520, 400, 50);
+    rule(front, tone, 286, 606, 460);
+    ghost(front, photo, { left: 118, top: 484, width: 92, height: 118 }, 0.6);
+    portrait(front, photo, { left: 756, top: 300, width: 236, height: 308 }, 'gray');
+  };
+
+  const portugalBack = (card, photo, rand) => {
+    if (card.theme === 'driver') return cartaBack(card, photo, rand);
+    const tone = PT_TONES[card.theme] || PT_TONES.id;
+    paper(back, portugalPaper(tone));
+    const x = 286;
+    rule(back, tone, x, 36, 704);
+    ptPair(back, tone, 'ENTIDADE EMISSORA | ISSUING AUTHORITY', card.agency, x, 42, 700);
+    rule(back, tone, x, 116, 704);
+    ptPair(back, tone, 'LOCAL DE EMISSÃO | PLACE OF ISSUE', card.state, x, 122, 330);
+    ptPair(back, tone, 'NACIONALIDADE | NATIONALITY', card.nationality, 650, 122, 336);
+    rule(back, tone, x, 196, 704);
+    ptPair(back, tone, 'DATA DE EMISSÃO | DATE OF ISSUE', String(card.issued || '-').replace(/\//g, ' '), x, 202, 330);
+    ptPair(back, tone, 'N.º DE CONTROLO | CONTROL No.', card.dd, 650, 202, 336);
+    rule(back, tone, x, 276, 704);
+    write(back, card.legal || '', x, 288, 17, { fontFamily: DIN, color: '#5f6472', whiteSpace: 'normal', width: '700px', lineHeight: 1.35 });
+    logo(back, card, 60, 40, 84);
+    const bars = place(el('canvas'), { left: x, top: 356 });
     linear(bars, rand);
-    add(back, bars, el('div', 'm-mrz', machineText(card)), el('div', 'holo'));
+    Object.assign(bars.style, { width: '440px', height: '56px' });
+    back.appendChild(bars);
+    ghost(back, photo, { left: 872, top: 316, width: 92, height: 112 }, 0.4);
+    back.appendChild(place(el('div', 'm-strip'), { left: 0, right: 0, bottom: 0, height: 206 }));
+    machineText(back, card, 462, 33, 10.6);
+  };
+
+  /* european driving licence: pink, numbered lines */
+  const cartaPaper = (ctx) => {
+    ctx.fillStyle = '#ecd9e8';
+    ctx.fillRect(0, 0, W, H);
+    const fill = ctx.createLinearGradient(0, 0, W, 0);
+    fill.addColorStop(0, 'rgba(226,214,238,.9)');
+    fill.addColorStop(0.5, 'rgba(244,222,232,.2)');
+    fill.addColorStop(1, 'rgba(228,214,236,.9)');
+    ctx.fillStyle = fill;
+    ctx.fillRect(0, 0, W, H);
+    microtext(ctx, 'CARTA DE CONDUÇÃO PERMIS DE CONDUIRE DRIVING LICENCE FÜHRERSCHEIN RIJBEWIJS KÖRKORT ', 'rgba(222,130,160,.24)', 15, 17);
+    hatch(ctx, null, 'rgba(170,150,205,.28)', 90, 9, 2, 0.8);
+  };
+
+  const starRing = (box, radius, dot, color) => {
+    const svg = place(svgEl('svg', { viewBox: '-50 -50 100 100', width: box.size, height: box.size }), { left: box.left, top: box.top });
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      const points = [];
+      for (let k = 0; k < 10; k++) {
+        const r = k % 2 ? dot * 0.4 : dot;
+        const b = -Math.PI / 2 + (k * Math.PI) / 5;
+        points.push(`${(Math.sin(a) * radius + Math.cos(b) * r).toFixed(2)},${(-Math.cos(a) * radius + Math.sin(b) * r).toFixed(2)}`);
+      }
+      svg.appendChild(svgEl('polygon', { points: points.join(' '), fill: color }));
+    }
+    return svg;
+  };
+
+  const cartaFront = (card, photo) => {
+    paper(front, cartaPaper);
+    const flag = place(el('div', 'm-flag', codeOf(card.country)), { left: 28, top: 30, width: 236, height: 156 });
+    front.appendChild(add(flag, starRing({ left: 48, top: 8, size: 140 }, 42, 5.4, '#f6d83c')));
+    const blue = '#3b44a8';
+    const title = write(front, '', 280, 32, 31, { fontFamily: DIN, color: blue }, 716);
+    const strong = el('b', '', upper(card.title));
+    add(title, strong, document.createTextNode(` | ${republic(card)}`));
+
+    const ink = { fontFamily: DIN, color: '#2c2a35' };
+    const line = (code, value, x, y, width) => {
+      write(front, code, x, y, 27, ink);
+      write(front, value || '-', x + 52, y, 29, ink, width);
+    };
+    line('1.', card.lastname, 276, 86, 524);
+    line('2.', card.firstname, 276, 128, 524);
+    line('3.', `${dotted(card.birthdate)} ${card.nationality || ''}`, 276, 170, 524);
+    line('4a.', dotted(card.issued), 276, 212, 190);
+    line('4c.', card.agency, 530, 212, 290);
+    line('4b.', dotted(card.expires), 276, 254, 190);
+    line('4d.', card.dd, 530, 254, 290);
+    line('5.', card.number, 276, 296, 400);
+    write(front, '7.', 276, 356, 27, ink);
+    signature(front, card, 340, 344, 330, 46);
+    line('8.', upper(card.state), 276, 416, 500);
+    portrait(front, photo, { left: 18, top: 220, width: 236, height: 304 }, 'gray');
+    write(front, '9.', 40, 584, 28, ink);
+    write(front, upper(card.class).split('').join(', '), 84, 584, 30, ink, 300);
+    ghost(front, photo, { left: 842, top: 396, width: 134, height: 170 }, 0.28);
+    logo(front, card, 870, 96, 110);
+  };
+
+  const cartaBack = (card, photo, rand) => {
+    paper(back, cartaPaper);
+    const ink = { fontFamily: DIN, color: '#2c2a35' };
+    write(back, '13.', 38, 22, 24, ink);
+    write(back, '14.', 38, 110, 24, ink);
+    [['9.', 268], ['10.', 426], ['11.', 564], ['12.', 702]].forEach(([text, x]) => write(back, text, x, 16, 23, ink));
+    const rows = [['AM', 'bike'], ['A1', 'bike'], ['A2', 'bike'], ['A', 'bike'], ['B1', 'car'], ['B', 'car'], ['C1', 'truck'], ['C', 'truck'], ['D1', 'bus'], ['D', 'bus'], ['BE', 'trailer'], ['C1E', 'trailer'], ['CE', 'trailer'], ['D1E', 'trailer'], ['DE', 'trailer']];
+    categoryTable(back, card, rows, { left: 262, top: 46, width: 656 }, [58, 96, 138, 138, 226], 37.4, DIN);
+    back.appendChild(starRing({ left: 50, top: 366, size: 78 }, 42, 5, '#d8557f'));
+    logo(back, card, 146, 366, 78);
+    write(back, `12. ${dotted(card.issued)}`, 38, 592, 23, ink);
+    const key = '1. Apelidos  2. Nome próprio  3. Data e local de nascimento  4a. Data de emissão  4b. Data de validade  4c. Entidade emissora  5. Número da carta de condução  10. Data de emissão  11. Data de validade  12. Códigos';
+    write(back, key, 934, 24, 15, { ...ink, writingMode: 'vertical-rl', transform: 'rotate(180deg)', whiteSpace: 'normal', height: '598px', width: '64px', lineHeight: 1.4 });
   };
 
   const MODELS = { brazil: [brazilFront, brazilBack], portugal: [portugalFront, portugalBack] };
@@ -195,22 +714,23 @@
   const fit = (root) => {
     for (const node of root.querySelectorAll('.fit')) {
       let size = parseFloat(getComputedStyle(node).fontSize);
-      while (node.scrollWidth > node.clientWidth + 1 && size > 12) node.style.fontSize = `${(size -= 1)}px`;
+      while (node.scrollWidth > node.clientWidth + 1 && size > 10) node.style.fontSize = `${(size -= 0.5)}px`;
     }
     for (const node of root.querySelectorAll('.shrink')) {
       const scale = Math.min(1, node.parentElement.clientWidth / Math.max(1, node.scrollWidth));
-      node.style.transform = `rotate(-3deg) scale(${scale.toFixed(3)})`;
+      node.style.transform = `rotate(-2deg) scale(${scale.toFixed(3)})`;
     }
   };
 
   const draw = async (card, photo) => {
     const [drawFront, drawBack] = MODELS[card.model];
-    const text = TEXT[card.model];
     texture.dataset.theme = card.theme || 'id';
     front.replaceChildren();
     back.replaceChildren();
-    drawFront(card, photo, text);
-    drawBack(card, text, seeded(`${card.number}:back`));
+    drawFront(card, photo);
+    drawBack(card, photo, seeded(`${card.number}:back`));
+    front.appendChild(el('div', 'holo'));
+    back.appendChild(el('div', 'holo'));
     await document.fonts.ready;
     fit(texture);
     await whenImagesLoad();
@@ -229,6 +749,8 @@
 
   // a logo that does not load gives its place to the state seal
   document.addEventListener('error', (event) => {
-    if (event.target.classList?.contains('crest') && current) event.target.replaceWith(stateSeal(current, 'crest'));
+    if (!event.target.classList?.contains('crest') || !current) return;
+    event.target.parentElement.classList.replace('white', 'none');
+    event.target.replaceWith(stateSeal(current, 'crest'));
   }, true);
 })();
